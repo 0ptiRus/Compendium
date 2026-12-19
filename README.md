@@ -1,22 +1,20 @@
-# Compendium
-
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) · [Download the latest release](https://github.com/0ptiRus/Compendium/releases/latest)
-
-Compendium is a desktop glossary editor for translators on Windows and Linux. Create bilingual glossaries, import existing terminology, and track which translations still need review. The editor works offline and does not require an account.
-
 <details>
-<summary>Открыть описание на русском</summary>
+<summary>Описание на русском</summary>
+
+# Compendium — редактор глоссариев
+
+[![Лицензия: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) · [Скачать последнюю версию](https://github.com/0ptiRus/Compendium/releases/latest)
 
 **Compendium** — настольный редактор глоссариев для переводчиков на Windows и Linux. В нём можно создавать двуязычные глоссарии, импортировать готовые списки и отмечать переводы, которые ещё нужно проверить. Редактор работает без интернета и учётной записи.
 
-### Возможности
+## Возможности
 
 - Создавайте отдельные глоссарии для проектов. У каждой записи есть термин, перевод, примечание и статус.
 - Ищите и фильтруйте записи. Ширину столбцов можно менять мышью или клавиатурой, а двойной щелчок по границе возвращает равные размеры.
 - Выбирайте русский или английский интерфейс, светлую или тёмную тему. Языки интерфейса и глоссария независимы: для пары можно указать, например, `Немецкий → Французский` или `DE → FR`.
 - При первом запуске библиотека пуста. Создайте глоссарий вручную или импортируйте файл.
 
-### Загрузка
+## Загрузка
 
 Сборки x64 доступны в разделе [Releases](https://github.com/0ptiRus/Compendium/releases/latest).
 
@@ -27,7 +25,7 @@ Compendium is a desktop glossary editor for translators on Windows and Linux. Cr
 | Fedora | `.rpm` |
 | Linux | `.AppImage` |
 
-### Установка
+## Установка
 
 - **Windows:** запустите установщик или откройте Portable из папки с правом записи. Для Portable нужен [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
 - **Debian / Ubuntu:** `sudo apt install ./Compendium_1.0.0_amd64.deb`.
@@ -36,11 +34,11 @@ Compendium is a desktop glossary editor for translators on Windows and Linux. Cr
 
 Сборки не подписаны, поэтому Windows может показать предупреждение SmartScreen. Контрольные суммы прилагаются к релизу в `SHA256SUMS.txt`.
 
-### Обновление
+## Обновление
 
 Закройте приложение. На Windows запустите установщик новой версии поверх старой под той же учётной записью. Для Portable замените только `.exe`, оставив папку `data` рядом. На Linux установите новый пакет через `apt` или `dnf` либо замените AppImage. Автообновления пока нет.
 
-### Импорт и экспорт
+## Импорт и экспорт
 
 | Операция | Форматы | Как работает |
 | --- | --- | --- |
@@ -49,21 +47,21 @@ Compendium is a desktop glossary editor for translators on Windows and Linux. Cr
 
 CSV поддерживает запятую, точку с запятой и табуляцию. В XLSX читаются значения с первого листа. Ограничения импорта: 10 МБ, 10 000 записей, 32 столбца. Строки без термина пропускаются, дубликаты из файла сохраняются.
 
-### Помощь ИИ
+## Помощь ИИ
 
 - **«Термины из текста»**: вставьте фрагмент или откройте UTF-8 `.txt` (до 24 000 символов). Приложение показывает предложенные термины и фрагменты источника. Вы сами выбираете, что добавить. Исходный текст и фрагменты не сохраняются в базе.
 - **«Заполнить с ИИ»**: предложит переводы для незаполненных записей в направлении, заданном языками глоссария. Вы можете отредактировать предложения и применить только нужные. Готовые переводы не изменяются.
 
-### Подключение ИИ
+## Подключение ИИ
 
 - **ChatGPT:** войдите на странице OpenAI в браузере. Терминал и API-ключ не нужны. При первом подключении приложение скачивает официальный [компонент OpenAI](https://github.com/openai/codex) (около 100 МБ). Вход не меняет сессии других приложений.
 - **Другие подключения:** OpenAI API или совместимый API, например LM Studio. OpenAI API оплачивается отдельно от ChatGPT. Для удалённого API требуется HTTPS; обычный HTTP разрешён только на `localhost` или другом loopback-адресе.
 
-### Что отправляется провайдеру
+## Что отправляется провайдеру
 
 Облачный провайдер получает только данные выбранной операции: фрагмент текста, исходный язык и тему для извлечения терминов либо термины, языковую пару и тему для перевода. Ключи API хранятся в памяти до выхода из программы. Если материал нельзя отправлять в облако, используйте локальный совместимый сервер или переводите вручную.
 
-### Хранение данных
+## Хранение данных
 
 | Версия | База глоссариев |
 | --- | --- |
@@ -73,11 +71,11 @@ CSV поддерживает запятую, точку с запятой и т�
 
 Для резервной копии закройте приложение и скопируйте `library.sqlite3`. При переносе Portable на другой компьютер возьмите всю папку `data` вместе с `.exe`. Сессия ChatGPT остаётся в профиле Windows; установленная и портативная версии не копируют базы друг друга автоматически.
 
-### Технологии
+## Технологии
 
 Tauri 2, Svelte 5, TypeScript и JavaScript для интерфейса, Rust и SQLite для локальных данных. Приложение рассчитано на небольшие глоссарии: при сохранении база записывает библиотеку целиком.
 
-### Сборка из исходников
+## Сборка из исходников
 
 Нужны Node.js 24 LTS, npm, стабильный Rust и [системные зависимости Tauri](https://v2.tauri.app/start/prerequisites/). Из корня репозитория выполните:
 
@@ -90,11 +88,17 @@ cargo build --locked --manifest-path src-tauri/Cargo.toml
 
 Бинарник появится в `src-tauri/target/debug/`. Упаковка и проверки описаны в [RELEASE.md](RELEASE.md), история изменений — в [CHANGELOG.md](CHANGELOG.md).
 
-### Лицензия
+## Лицензия
 
 Код Compendium распространяется по [лицензии MIT](LICENSE). Уведомления о лицензиях сторонних компонентов прилагаются к релизу. Загружаемый компонент OpenAI Codex распространяется по Apache-2.0 и не входит в установщики Compendium.
 
 </details>
+
+# Compendium
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) · [Download the latest release](https://github.com/0ptiRus/Compendium/releases/latest)
+
+Compendium is a desktop glossary editor for translators on Windows and Linux. Create bilingual glossaries, import existing terminology, and track which translations still need review. The editor works offline and does not require an account.
 
 ## Features
 
