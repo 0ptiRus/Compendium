@@ -1,0 +1,75 @@
+name: Desktop packages
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux x64
+            os: ubuntu-24.04
+            artifacts: |
+              src-tauri/target/release/bundle/deb/*.deb
+              src-tauri/target/release/bundle/*.AppImage
+          - name: Windows x64
+            os: windows-2022
+            artifacts: |
+              src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/*-setup.exe
+              src-tauri/target/x86_64-pc-windows-msvc/release/bundle/Compendium_*-portable.exe
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Install Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libgtk-3-dev libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev desktop-file-utils
+      - name: Use stable Rust
+        run: rustup default stable
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - run: npm run build
+      - run: cargo test --locked --manifest-path src-tauri/Cargo.toml
+      - name: Bundle Linux installers
+        if: runner.os == 'Linux'
+        run: |
+          npm run tauri build -- --bundles deb -- --locked
+          package=(src-tauri/target/release/bundle/deb/*.deb)
+          test "${#package[@]}" = 1
+          bash .github/scripts/build-appimage.sh "${package[0]}" "src-tauri/target/release/bundle/$(basename "${package[0]}" .deb).AppImage"
+      - name: Bundle Windows installer
+        if: runner.os == 'Windows'
+        run: npm run tauri build -- --bundles nsis --target x86_64-pc-windows-msvc -- --locked
+      - name: Build Windows Portable
+        if: runner.os == 'Windows'
+        env:
+          CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: '-C target-feature=+crt-static'
+        run: |
+          npm run tauri build -- --no-bundle --features portable --target x86_64-pc-windows-msvc -- --locked
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $release = 'src-tauri/target/x86_64-pc-windows-msvc/release'
+          Copy-Item "$release/compendium.exe" "$release/bundle/Compendium_${version}_x64-portable.exe"
+      - name: Verify both Windows variants
+        if: runner.os == 'Windows'
+        run: ./.github/scripts/smoke-windows.ps1
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: Compendium-${{ runner.os }}-x64
+          path: ${{ matrix.artifacts }}
+          if-no-files-found: error

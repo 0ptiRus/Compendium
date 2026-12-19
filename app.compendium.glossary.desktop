@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Compendium
+Comment=Local glossary editor
+Comment[ru]=Редактор переводческих глоссариев
+Exec=compendium
+Icon=app.compendium.glossary
+Categories=Office;
+Terminal=false
+X-Desktop-File-Install-Version=0.28
