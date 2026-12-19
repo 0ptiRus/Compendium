@@ -1,79 +1,182 @@
 # Compendium
 
-Local glossary editor for translators. Windows and Linux, Russian and English UI. Create or import glossaries, optionally extract and translate terms with AI, and review suggestions before they change your library.
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) · [Download the latest release](https://github.com/0ptiRus/Compendium/releases/latest)
 
-[Скачать / Download on GitHub Releases](https://github.com/0ptiRus/Compendium/releases)
+Compendium is a desktop glossary editor for translators on Windows and Linux. Create bilingual glossaries, import existing terminology, and track which translations still need review. The editor works offline and does not require an account.
 
-| Платформа | Файл |
+<details>
+<summary>Открыть описание на русском</summary>
+
+**Compendium** — настольный редактор глоссариев для переводчиков на Windows и Linux. В нём можно создавать двуязычные глоссарии, импортировать готовые списки и отмечать переводы, которые ещё нужно проверить. Редактор работает без интернета и учётной записи.
+
+### Возможности
+
+- Создавайте отдельные глоссарии для проектов. У каждой записи есть термин, перевод, примечание и статус.
+- Ищите и фильтруйте записи. Ширину столбцов можно менять мышью или клавиатурой, а двойной щелчок по границе возвращает равные размеры.
+- Выбирайте русский или английский интерфейс, светлую или тёмную тему. Языки интерфейса и глоссария независимы: для пары можно указать, например, `Немецкий → Французский` или `DE → FR`.
+- При первом запуске библиотека пуста. Создайте глоссарий вручную или импортируйте файл.
+
+### Загрузка
+
+Сборки x64 доступны в разделе [Releases](https://github.com/0ptiRus/Compendium/releases/latest).
+
+| Платформа | Что скачать |
 | --- | --- |
-| Windows x64 | `*-setup.exe` — установка, `*-portable.exe` — без установки Compendium |
-| Debian / Ubuntu x64 | `.deb` |
-| Fedora x64 | `.rpm` |
-| Linux x64 | `.AppImage` |
+| Windows | `*-setup.exe` для обычной установки или `*-portable.exe` для запуска без установки Compendium |
+| Debian / Ubuntu | `.deb` |
+| Fedora | `.rpm` |
+| Linux | `.AppImage` |
 
-Установка и ручное обновление описаны ниже. Пакеты не подписаны, контрольные суммы публикуются вместе со сборками.
+### Установка
 
-Редактор переводческих глоссариев. Tauri 2, Svelte 5/TypeScript (оболочка), JavaScript (редактор), Rust и SQLite. При первом запуске библиотека пуста: создайте или импортируйте глоссарий. Обновление не меняет существующую библиотеку. Экспорт CSV, XLSX и DOCX через системное окно сохранения. Имя файла берётся из названия глоссария. Языки глоссария указаны в заголовках; подписи и статусы следуют языку интерфейса. Экспортируются все записи, включая скрытые фильтром. Интерфейс на русском и английском.
+- **Windows:** запустите установщик или откройте Portable из папки с правом записи. Для Portable нужен [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
+- **Debian / Ubuntu:** `sudo apt install ./Compendium_1.0.0_amd64.deb`.
+- **Fedora:** `sudo dnf install ./Compendium-1.0.0-1.x86_64.rpm`.
+- **AppImage:** выполните `chmod +x Compendium_1.0.0_amd64.AppImage` и откройте файл. Нужны системные GTK 3 и WebKitGTK 4.1.
 
-Ширина столбцов: перетаскивайте границы в заголовке. Двойной щелчок восстанавливает равные размеры. С клавиатуры — Tab, стрелки, Shift для крупного шага, Enter для сброса. Пропорции хранятся локально для всех глоссариев.
+Сборки не подписаны, поэтому Windows может показать предупреждение SmartScreen. Контрольные суммы прилагаются к релизу в `SHA256SUMS.txt`.
 
-Новые строки без содержимого не попадают в базу и удаляются при выходе из строки. Заполненное примечание сохраняет строку.
+### Обновление
 
-Импорт CSV (UTF-8, запятая, точка с запятой или табуляция) и XLSX (первый лист, значения) создаёт новый глоссарий. Проверьте столбцы и наличие заголовка в предпросмотре. Пропускаются записи без термина. Переносы внутри ячейки заменяются пробелами. Ограничения: 10 МБ, 10 000 записей, 32 столбца. Дубликаты из файла сохраняются.
+Закройте приложение. На Windows запустите установщик новой версии поверх старой под той же учётной записью. Для Portable замените только `.exe`, оставив папку `data` рядом. На Linux установите новый пакет через `apt` или `dnf` либо замените AppImage. Автообновления пока нет.
 
-ПКМ по глоссарию в боковой панели → «Удалить глоссарий». Удаление требует подтверждения. После удаления последнего глоссария библиотека остаётся пустой.
+### Импорт и экспорт
 
-## Термины из текста
+| Операция | Форматы | Как работает |
+| --- | --- | --- |
+| Импорт | CSV (UTF-8), XLSX | В предпросмотре выберите столбцы и укажите, есть ли заголовок. Импорт создаёт новый глоссарий. |
+| Экспорт | CSV, XLSX, DOCX | Экспортируются все записи выбранного глоссария, включая скрытые фильтром. |
 
-В открытом глоссарии нажмите «Термины из текста». Вставьте фрагмент или откройте UTF-8 `.txt` (до 24 000 символов). К выбранному поставщику ИИ уходит только этот текст, исходный язык и тема. Проверяйте, можно ли отправлять материал провайдеру. Запуск анализа явный; исходный текст не сохраняется в базе.
+CSV поддерживает запятую, точку с запятой и табуляцию. В XLSX читаются значения с первого листа. Ограничения импорта: 10 МБ, 10 000 записей, 32 столбца. Строки без термина пропускаются, дубликаты из файла сохраняются.
 
-Приложение сопоставляет предложения модели с исходным текстом и показывает фрагменты для проверки. Дубли не добавляются. Выберите нужные термины; при желании отдельно подтвердите предложенную тему, если поле темы было пустым. Новые строки сохраняются без перевода и без фрагментов источника. Затем можно заполнить переводы отдельным действием.
+### Помощь ИИ
 
-## Перевод с ИИ
+- **«Термины из текста»**: вставьте фрагмент или откройте UTF-8 `.txt` (до 24 000 символов). Приложение показывает предложенные термины и фрагменты источника. Вы сами выбираете, что добавить. Исходный текст и фрагменты не сохраняются в базе.
+- **«Заполнить с ИИ»**: предложит переводы для незаполненных записей в направлении, заданном языками глоссария. Вы можете отредактировать предложения и применить только нужные. Готовые переводы не изменяются.
 
-Языки глоссария задают направление перевода и не зависят от языка интерфейса. Можно вводить как названия (`Немецкий` → `Французский`), так и стандартные коды (`DE` → `FR`). Поддержка конкретной пары зависит от выбранной модели.
+### Подключение ИИ
 
-«Заполнить с ИИ» обрабатывает термины без перевода в открытом глоссарии. Перед запросом видны модель (или провайдер), языковая пара и примеры терминов. Отправляются только термины, языковая пара и тема. Проверьте предложения, исправьте или снимите галочки, затем примените выбранное. Результаты получают статус «На проверке». Готовые переводы не изменяются.
+- **ChatGPT:** войдите на странице OpenAI в браузере. Терминал и API-ключ не нужны. При первом подключении приложение скачивает официальный [компонент OpenAI](https://github.com/openai/codex) (около 100 МБ). Вход не меняет сессии других приложений.
+- **Другие подключения:** OpenAI API или совместимый API, например LM Studio. OpenAI API оплачивается отдельно от ChatGPT. Для удалённого API требуется HTTPS; обычный HTTP разрешён только на `localhost` или другом loopback-адресе.
 
-- **ChatGPT**: при первом использовании нажмите «Войти в ChatGPT», завершите вход на странице OpenAI в браузере и вернитесь к глоссарию. Терминал, ручная установка и API-ключ не нужны. При первом подключении приложение скачивает официальный компонент Codex (около 100 МБ) из [релиза OpenAI](https://github.com/openai/codex/releases/tag/rust-v0.172.0) и проверяет контрольную сумму перед запуском. Вход и выход отдельны от других приложений и установок Codex. Пока компонент нужен только для ChatGPT; остальные возможности работают и без него.
-- Варианты с API-ключом доступны по кнопке «Другие подключения».
-- **OpenAI API**: укажите модель и API-ключ; API оплачивается отдельно от ChatGPT.
-- **OpenAI-совместимый API**: укажите базовый URL (например, `http://127.0.0.1:1234/v1` для LM Studio), имя модели и ключ при необходимости. Обычный HTTP разрешён только на loopback. Удалённый сервер должен принимать HTTPS.
+### Что отправляется провайдеру
 
-ИИ необязателен. API-ключи хранятся только в памяти до выхода из приложения. Облачные подключения отправляют выбранные данные провайдеру; для конфиденциальных терминов используйте проверенный локальный OpenAI-совместимый сервер или ручной перевод.
+Облачный провайдер получает только данные выбранной операции: фрагмент текста, исходный язык и тему для извлечения терминов либо термины, языковую пару и тему для перевода. Ключи API хранятся в памяти до выхода из программы. Если материал нельзя отправлять в облако, используйте локальный совместимый сервер или переводите вручную.
 
-## Сборка
+### Хранение данных
 
-Node.js 24 LTS и npm, Rust stable, системные зависимости Tauri 2. Fedora: `gcc gcc-c++ pkgconf-pkg-config gtk3-devel webkit2gtk4.1-devel librsvg2-devel libxdo-devel`. Не обновлять `Cargo.lock` без тестирования совместимости tauri-macros.
+| Версия | База глоссариев |
+| --- | --- |
+| Windows, установленная | `%APPDATA%\app.compendium.glossary\library.sqlite3` |
+| Windows Portable | `data\library.sqlite3` рядом с `.exe` |
+| Linux | `$XDG_DATA_HOME/app.compendium.glossary/library.sqlite3` (обычно `~/.local/share/app.compendium.glossary/library.sqlite3`) |
+
+Для резервной копии закройте приложение и скопируйте `library.sqlite3`. При переносе Portable на другой компьютер возьмите всю папку `data` вместе с `.exe`. Сессия ChatGPT остаётся в профиле Windows; установленная и портативная версии не копируют базы друг друга автоматически.
+
+### Технологии
+
+Tauri 2, Svelte 5, TypeScript и JavaScript для интерфейса, Rust и SQLite для локальных данных. Приложение рассчитано на небольшие глоссарии: при сохранении база записывает библиотеку целиком.
+
+### Сборка из исходников
+
+Нужны Node.js 24 LTS, npm, стабильный Rust и [системные зависимости Tauri](https://v2.tauri.app/start/prerequisites/). Из корня репозитория выполните:
 
 ```sh
 npm ci
 npm run build
 cargo test --locked --manifest-path src-tauri/Cargo.toml
 cargo build --locked --manifest-path src-tauri/Cargo.toml
-./src-tauri/target/debug/compendium
 ```
 
-При использовании локально распакованного SDK на машине разработки до запуска Cargo: `source ./fedora-sdk.sh`. Обычной системной установке это не требуется.
+Бинарник появится в `src-tauri/target/debug/`. Упаковка и проверки описаны в [RELEASE.md](RELEASE.md), история изменений — в [CHANGELOG.md](CHANGELOG.md).
 
-Сборка установщиков и проверки платформ — в [RELEASE.md](RELEASE.md). Изменения — в [CHANGELOG.md](CHANGELOG.md). Сборка не публикуется автоматически.
+### Лицензия
 
-## Установка и обновление
+Код Compendium распространяется по [лицензии MIT](LICENSE). Уведомления о лицензиях сторонних компонентов прилагаются к релизу. Загружаемый компонент OpenAI Codex распространяется по Apache-2.0 и не входит в установщики Compendium.
 
-- **Debian / Ubuntu:** `sudo apt install ./Compendium_1.0.0_amd64.deb`. Для следующей версии укажите новый файл. Отдельный APT-репозиторий не настроен.
+</details>
+
+## Features
+
+- Keep a glossary per project. Each entry has a term, a translation, a note, and a review status.
+- Search and filter entries. Resize columns with the mouse or keyboard; double-click a column divider to restore equal widths.
+- Switch between English and Russian, and between light and dark themes. The glossary language pair is independent of the interface: use full names such as `German → French` or codes such as `DE → FR`.
+- The library starts empty. Create a glossary or import an existing one.
+
+## Downloads
+
+Choose an x64 build from [GitHub Releases](https://github.com/0ptiRus/Compendium/releases/latest).
+
+| Platform | File to download |
+| --- | --- |
+| Windows | `*-setup.exe` for a regular installation or `*-portable.exe` to run without installing Compendium |
+| Debian / Ubuntu | `.deb` |
+| Fedora | `.rpm` |
+| Linux | `.AppImage` |
+
+## Installation
+
+- **Windows:** run the installer or open the portable executable from a writable folder. Portable requires the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
+- **Debian / Ubuntu:** `sudo apt install ./Compendium_1.0.0_amd64.deb`.
 - **Fedora:** `sudo dnf install ./Compendium-1.0.0-1.x86_64.rpm`.
-- **AppImage:** сделайте файл исполняемым (`chmod +x`) и откройте его. Нужны системные GTK 3 и WebKitGTK 4.1 — они не включены в AppImage. Для обновления замените файл, не трогая библиотеку.
-- **Windows, установленная версия:** закройте Compendium, запустите `setup.exe` новой версии для той же учётной записи и установите поверх. Удалять прежнюю версию не нужно; база хранится отдельно. Автообновления пока нет.
-- **Windows Portable:** запустите `Compendium_1.0.0_x64-portable.exe` из папки с правом записи. Установщик не нужен, но в системе должен быть [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). При обновлении закройте приложение, замените `.exe` и оставьте папку `data` рядом. Для переноса глоссариев на другой ПК перенесите `.exe` вместе с `data`. Вход ChatGPT и скачиваемый компонент остаются в профиле Windows; портативная версия не копирует установленную библиотеку автоматически.
+- **AppImage:** run `chmod +x Compendium_1.0.0_amd64.AppImage`, then open the file. The AppImage uses your system's GTK 3 and WebKitGTK 4.1.
 
-## Хранение
+Builds are unsigned, so Windows may show a SmartScreen warning. Each release includes a `SHA256SUMS.txt` file.
 
-- Linux: `$XDG_DATA_HOME/app.compendium.glossary/library.sqlite3` (обычно `~/.local/share/app.compendium.glossary/library.sqlite3`).
-- Windows, установленная версия: `%APPDATA%\app.compendium.glossary\library.sqlite3`.
-- Windows Portable: `data\library.sqlite3` рядом с `.exe`.
+## Updates
 
-Для резервной копии закройте приложение и скопируйте этот файл. Переноса из браузерного прототипа нет. Держите одно окно: при несовпадении ревизий сохранение отклоняется. При сохранении библиотека записывается целиком, поэтому Compendium рассчитан на небольшие глоссарии.
+Close Compendium first. On Windows, run the new installer over the existing installation under the same user account. For Portable, replace only the `.exe` and leave `data` beside it. On Linux, install the new package with `apt` or `dnf`, or replace the AppImage. There is no automatic updater yet.
 
-## Лицензия / License
+## Import and export
 
-Код Compendium распространяется по [лицензии MIT](LICENSE). Сторонние компоненты сохраняют свои лицензии. Дополнительный компонент [OpenAI Codex](https://github.com/openai/codex) (Apache-2.0) не входит в установщики и загружается с GitHub OpenAI только при включении ChatGPT.
+| Action | Formats | What happens |
+| --- | --- | --- |
+| Import | CSV (UTF-8), XLSX | Preview the columns and choose whether the file has a header. Import creates a new glossary. |
+| Export | CSV, XLSX, DOCX | Export the selected glossary, including entries hidden by the current filter. |
+
+CSV supports commas, semicolons, and tabs. XLSX import reads values from the first sheet. Imports are limited to 10 MB, 10,000 entries, and 32 columns. Rows without a term are skipped; duplicates in the file are kept.
+
+## AI assistance
+
+- **Extract terms:** paste an excerpt or open a UTF-8 `.txt` file (up to 24,000 characters). Review suggested terms against excerpts from the source and choose which ones to add. The source text and excerpts are not stored in the glossary database.
+- **Fill with AI:** get suggestions for untranslated entries using the glossary's language pair. Edit the proposals or apply only the ones you select. Existing translations are left alone.
+
+## AI connections
+
+- **ChatGPT:** sign in to OpenAI in your browser. You don't need a terminal or API key. On the first connection, Compendium downloads the official [OpenAI component](https://github.com/openai/codex) (about 100 MB). Signing in does not affect other apps' sessions.
+- **Other connections:** use the OpenAI API or a compatible API, such as LM Studio. OpenAI API usage is billed separately from ChatGPT. Remote endpoints require HTTPS; plain HTTP is allowed only on loopback addresses.
+
+## What AI providers receive
+
+A cloud provider receives only the data for the operation you run: an excerpt, source language, and subject for term extraction, or the terms, language pair, and subject for translation. API keys stay in memory until the app exits. For material you cannot send to a cloud provider, use a local compatible server or translate by hand.
+
+## Data storage
+
+| Edition | Glossary database |
+| --- | --- |
+| Windows, installed | `%APPDATA%\app.compendium.glossary\library.sqlite3` |
+| Windows Portable | `data\library.sqlite3` beside the `.exe` |
+| Linux | `$XDG_DATA_HOME/app.compendium.glossary/library.sqlite3` (usually `~/.local/share/app.compendium.glossary/library.sqlite3`) |
+
+Back up `library.sqlite3` with the app closed. To move Portable to another computer, take the executable and its entire `data` folder. ChatGPT sign-in stays in your Windows profile, and the installed and portable editions do not copy each other's libraries automatically.
+
+## Technology
+
+Compendium uses Tauri 2, Svelte 5, TypeScript and JavaScript for the interface, and Rust with SQLite for local storage. It is designed for small glossaries: saving writes the full library in one transaction.
+
+## Building from source
+
+You need Node.js 24 LTS, npm, stable Rust, and the [Tauri system prerequisites](https://v2.tauri.app/start/prerequisites/). From the repository root, run:
+
+```sh
+npm ci
+npm run build
+cargo test --locked --manifest-path src-tauri/Cargo.toml
+cargo build --locked --manifest-path src-tauri/Cargo.toml
+```
+
+The executable is in `src-tauri/target/debug/`. See [RELEASE.md](RELEASE.md) for packaging and verification commands and [CHANGELOG.md](CHANGELOG.md) for release history.
+
+## License
+
+Compendium is licensed under the [MIT License](LICENSE). Releases include notices for third-party components. The optional OpenAI Codex component is Apache-2.0 and is not included in Compendium installers.
