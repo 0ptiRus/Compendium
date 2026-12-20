@@ -28,9 +28,9 @@
 ## Установка
 
 - **Windows:** запустите установщик или откройте Portable из папки с правом записи. Для Portable нужен [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
-- **Debian / Ubuntu:** `sudo apt install ./Compendium_1.0.0_amd64.deb`.
-- **Fedora:** `sudo dnf install ./Compendium-1.0.0-1.x86_64.rpm`.
-- **AppImage:** выполните `chmod +x Compendium_1.0.0_amd64.AppImage` и откройте файл. Нужны системные GTK 3 и WebKitGTK 4.1.
+- **Debian / Ubuntu:** `sudo apt install ./Compendium_1.1.0_amd64.deb`.
+- **Fedora:** `sudo dnf install ./Compendium-1.1.0-1.x86_64.rpm`.
+- **AppImage:** выполните `chmod +x Compendium_1.1.0_amd64.AppImage` и откройте файл. Нужны системные GTK 3 и WebKitGTK 4.1.
 
 Сборки не подписаны, поэтому Windows может показать предупреждение SmartScreen. Контрольные суммы прилагаются к релизу в `SHA256SUMS.txt`.
 
@@ -123,9 +123,9 @@ Choose an x64 build from [GitHub Releases](https://github.com/0ptiRus/Compendium
 ## Installation
 
 - **Windows:** run the installer or open the portable executable from a writable folder. Portable requires the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
-- **Debian / Ubuntu:** `sudo apt install ./Compendium_1.0.0_amd64.deb`.
-- **Fedora:** `sudo dnf install ./Compendium-1.0.0-1.x86_64.rpm`.
-- **AppImage:** run `chmod +x Compendium_1.0.0_amd64.AppImage`, then open the file. The AppImage uses your system's GTK 3 and WebKitGTK 4.1.
+- **Debian / Ubuntu:** `sudo apt install ./Compendium_1.1.0_amd64.deb`.
+- **Fedora:** `sudo dnf install ./Compendium-1.1.0-1.x86_64.rpm`.
+- **AppImage:** run `chmod +x Compendium_1.1.0_amd64.AppImage`, then open the file. The AppImage uses your system's GTK 3 and WebKitGTK 4.1.
 
 Builds are unsigned, so Windows may show a SmartScreen warning. Each release includes a `SHA256SUMS.txt` file.
 

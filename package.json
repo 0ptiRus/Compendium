@@ -1,6 +1,6 @@
 {
   "name": "compendium",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "",
   "scripts": {
     "test": "cargo test --manifest-path src-tauri/Cargo.toml",

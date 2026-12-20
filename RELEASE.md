@@ -7,6 +7,7 @@
 ```sh
 npm ci
 npm audit --audit-level=high
+node --test
 npm run build
 cargo test --locked --manifest-path src-tauri/Cargo.toml
 ```
@@ -27,7 +28,7 @@ npm run tauri build -- --bundles nsis --target x86_64-pc-windows-msvc -- --locke
 
 ```sh
 npm run tauri build -- --bundles deb -- --locked
-bash .github/scripts/build-appimage.sh src-tauri/target/release/bundle/deb/Compendium_1.0.0_amd64.deb ./Compendium_1.0.0_amd64.AppImage
+bash .github/scripts/build-appimage.sh src-tauri/target/release/bundle/deb/Compendium_1.1.0_amd64.deb ./Compendium_1.1.0_amd64.AppImage
 ```
 
 Отдельно, на Windows x64, портативный файл без установщика (статический MSVC CRT):
@@ -36,7 +37,7 @@ bash .github/scripts/build-appimage.sh src-tauri/target/release/bundle/deb/Compe
 $env:CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS = '-C target-feature=+crt-static'
 npm run tauri build -- --no-bundle --features portable --target x86_64-pc-windows-msvc -- --locked
 Remove-Item Env:CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS
-Copy-Item src-tauri/target/x86_64-pc-windows-msvc/release/compendium.exe Compendium_1.0.0_x64-portable.exe
+Copy-Item src-tauri/target/x86_64-pc-windows-msvc/release/compendium.exe Compendium_1.1.0_x64-portable.exe
 ```
 
 Не передавайте `--features portable` для NSIS. Проверьте запуск `.exe` из папки с пробелами и из другого рабочего каталога, переместите папку целиком и убедитесь, что `data/library.sqlite3` сохранилась и глоссарий отображается. WebView2 остаётся системной зависимостью.
