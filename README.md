@@ -42,10 +42,12 @@
 
 | Операция | Форматы | Как работает |
 | --- | --- | --- |
-| Импорт | CSV (UTF-8), XLSX | В предпросмотре выберите столбцы и укажите, есть ли заголовок. Импорт создаёт новый глоссарий. |
+| Импорт | CSV (UTF-8), XLSX | Сопоставьте столбцы, затем создайте новый глоссарий или обновите открытый. |
 | Экспорт | CSV, XLSX, DOCX | Экспортируются все записи выбранного глоссария, включая скрытые фильтром. |
 
-CSV поддерживает запятую, точку с запятой и табуляцию. В XLSX читаются значения с первого листа. Ограничения импорта: 10 МБ, 10 000 записей, 32 столбца. Строки без термина пропускаются, дубликаты из файла сохраняются.
+CSV поддерживает запятую, точку с запятой и табуляцию. При импорте XLSX читается первый лист. Ограничения импорта: 10 МБ, 10 000 записей, 32 столбца. Строки без термина пропускаются. При создании нового глоссария дубликаты из файла сохраняются.
+
+При обновлении загляните в категории «Новые», «Дубли и без изменений» и «Конфликты». Существующая запись сохраняется, пока вы явно не примете изменение. Пустые ячейки не стирают данные; строки с несколькими возможными соответствиями пропускаются. Изменённый перевод возвращается на проверку.
 
 ## Помощь ИИ
 
@@ -135,10 +137,12 @@ Close Compendium first. On Windows, run the new installer over the existing inst
 
 | Action | Formats | What happens |
 | --- | --- | --- |
-| Import | CSV (UTF-8), XLSX | Preview the columns and choose whether the file has a header. Import creates a new glossary. |
+| Import | CSV (UTF-8), XLSX | Map the columns, then create a new glossary or update the open one. |
 | Export | CSV, XLSX, DOCX | Export the selected glossary, including entries hidden by the current filter. |
 
-CSV supports commas, semicolons, and tabs. XLSX import reads values from the first sheet. Imports are limited to 10 MB, 10,000 entries, and 32 columns. Rows without a term are skipped; duplicates in the file are kept.
+CSV supports commas, semicolons, and tabs. XLSX import reads values from the first sheet. Imports are limited to 10 MB, 10,000 entries, and 32 columns. Rows without a term are skipped. When creating a new glossary, duplicates in the file are kept.
+
+When updating a glossary, review new entries, duplicates and unchanged entries, and conflicts. The current entry is kept unless you explicitly accept a change. Blank cells do not erase data, and ambiguous matches are skipped. A changed translation is marked for review.
 
 ## AI assistance
 

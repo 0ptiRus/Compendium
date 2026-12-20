@@ -620,6 +620,8 @@ export function start(library, changed, onStats) {
       });
     }
     if (a === "import" && !exporting) {
+      leaveDraft();
+      const target = book;
       exporting = true;
       invoke("import_book")
         .then((file) => {
@@ -630,6 +632,17 @@ export function start(library, changed, onStats) {
               esc,
               notice,
               popup,
+              target,
+              merge: ({ target, base, rows, added, replaced }) => {
+                if (!db.books.includes(target) || JSON.stringify(target) !== base)
+                  return notice(t("Глоссарий изменился. Откройте импорт заново.", "The glossary changed. Open the import again."));
+                target.rows = rows;
+                if (target === book) reset();
+                else render();
+                const trigger = $('[data-act="import"]');
+                (trigger?.offsetParent ? trigger : $("#query"))?.focus();
+                notice(t(`Добавлено: ${added} · Заменено: ${replaced}`, `Added: ${added} · Replaced: ${replaced}`));
+              },
               commit: (data) => {
                 db.id = db.books.push(data) - 1;
                 if (narrow.matches) collapsed = true;

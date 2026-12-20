@@ -392,6 +392,109 @@ dialog:has(.importer) {
 .importer label {
   margin: 8px 0;
 }
+.import-destination {
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  margin: 12px 0;
+  min-width: 0;
+  padding: 2px 12px;
+}
+.import-destination legend {
+  color: var(--mute);
+  padding: 0 4px;
+}
+.import-destination label,
+.merge-review label {
+  display: flex;
+  align-items: start;
+  overflow-wrap: anywhere;
+}
+.import-destination input[type="radio"],
+.merge-review input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  margin: 0;
+  flex: none;
+  accent-color: var(--sage);
+}
+dialog:has(.merge-review) {
+  width: min(660px, 95vw);
+  max-height: 94vh;
+}
+.merge-target strong {
+  color: var(--ink);
+}
+.merge-review {
+  overflow-wrap: anywhere;
+}
+.merge-warning {
+  color: var(--warn);
+}
+.merge-groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.merge-groups button[aria-pressed="true"] {
+  background: var(--sel);
+  color: var(--sage);
+  border-color: var(--sage);
+}
+.merge-list {
+  max-height: min(42vh, 360px);
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  line-height: 1.45;
+}
+.merge-list:focus-visible {
+  outline: 2px solid var(--sage);
+  outline-offset: -2px;
+}
+.merge-list ul {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.merge-list p,
+.merge-list li {
+  padding: 10px 12px;
+  margin: 0;
+}
+.merge-list li + li {
+  border-top: 1px solid var(--line);
+}
+.merge-list small {
+  display: block;
+  color: var(--mute);
+}
+.merge-values {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  margin: 7px 0;
+  gap: 7px;
+}
+.merge-values > div {
+  background: var(--panel);
+  border-radius: 6px;
+  padding: 7px 10px;
+  white-space: pre-wrap;
+}
+.merge-conflict label {
+  margin: 8px 0 0;
+}
+.merge-pages {
+  justify-content: center;
+  margin: 8px 0 0;
+}
+.merge-pages[hidden] {
+  display: none;
+}
+.merge-count {
+  margin-bottom: 0;
+}
 .mapping {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

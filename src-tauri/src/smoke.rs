@@ -156,6 +156,60 @@ fn run_ai(window: tauri::WebviewWindow, provider: &str) {
         .unwrap();
 }
 
+fn run_merge(window: tauri::WebviewWindow, dir: &std::path::Path, xlsx: bool) {
+    let path = dir.join(if xlsx { "merge.xlsx" } else { "merge.csv" });
+    let rows = [
+        [
+            "Term (EN)",
+            if xlsx { "Translation (FR)" } else { "Translation (RU)" },
+            "Note",
+            "Status",
+        ],
+        ["Ability check", "Испытание", "", "Reviewed"],
+        ["Cantrip", "Чары", "", "Reviewed"],
+        ["Armour class", "Класс брони", "", ""],
+        ["<kbd>Save point</kbd>", "Точка сохранения", "", ""],
+        ["Case", "Чехол", "", ""],
+        ["Case", "Дело", "", ""],
+    ];
+    assert!(!path.exists());
+    if xlsx {
+        let mut book = rust_xlsxwriter::Workbook::new();
+        let sheet = book.add_worksheet();
+        for (i, row) in rows.iter().enumerate() {
+            for (j, value) in row.iter().enumerate() {
+                sheet.write_string(i as u32, j as u16, *value).unwrap();
+            }
+        }
+        book.save(&path).unwrap();
+    } else {
+        let mut writer = csv::Writer::from_path(&path).unwrap();
+        for row in rows {
+            writer.write_record(row).unwrap();
+        }
+        writer.flush().unwrap();
+    }
+    let capture = std::env::var_os("TEST_MERGE_CAPTURE").is_some();
+    let script = include_str!("merge-smoke.js")
+        .replace("__PAIR_MISMATCH__", if xlsx { "true" } else { "false" })
+        .replace("__CAPTURE__", if capture { "true" } else { "false" });
+    window.eval(script).unwrap();
+    glib::timeout_add_local(std::time::Duration::from_millis(250), move || {
+        for dialog in gtk::Window::list_toplevels()
+            .into_iter()
+            .filter_map(|w| w.downcast::<gtk::FileChooserDialog>().ok())
+            .filter(|w| w.is_visible())
+        {
+            if dialog.filename() == Some(path.clone()) {
+                dialog.response(gtk::ResponseType::Accept);
+            } else {
+                dialog.set_filename(&path);
+            }
+        }
+        glib::ControlFlow::Continue
+    });
+}
+
 pub fn run(window: tauri::WebviewWindow) {
     let dir = std::env::var_os("COMPENDIUM_TEST_DIR")
         .map(std::path::PathBuf::from)
@@ -165,6 +219,11 @@ pub fn run(window: tauri::WebviewWindow) {
         std::env::var_os("XDG_DATA_HOME"),
         Some(dir.clone().into_os_string())
     );
+    if let Ok(format) = std::env::var("TEST_MERGE") {
+        assert!(matches!(format.as_str(), "csv" | "xlsx"));
+        run_merge(window, &dir, format == "xlsx");
+        return;
+    }
     if std::env::var_os("TEST_EMPTY").is_some() {
         run_empty(window);
         return;
