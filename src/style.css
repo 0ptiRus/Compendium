@@ -361,6 +361,37 @@ footer {
 footer svg {
   width: 15px;
 }
+.backup-trigger {
+  margin-left: 4px;
+  padding: 3px 8px;
+}
+.library-backup {
+  max-height: 94vh;
+  overflow: auto;
+}
+.backup-actions {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+.backup-filename, .backup-notice span {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.backup-counts dt {
+  color: var(--mute);
+}
+.backup-counts dd {
+  margin: 0 0 8px;
+}
+.backup-error {
+  color: var(--warn);
+}
+.backup-notice {
+  padding: 8px 24px;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+  justify-content: space-between;
+}
 .empty {
   padding: 35px 10px;
   line-height: 1.6;

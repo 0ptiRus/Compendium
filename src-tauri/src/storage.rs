@@ -19,6 +19,14 @@ pub struct Library {
     books: Vec<Book>,
 }
 impl Library {
+    pub fn valid_snapshot(&self) -> bool {
+        self.revision >= 0
+            && self.id < self.books.len().max(1)
+            && self.theme <= 2
+            && matches!(self.lang.as_str(), "ru" | "en")
+            && self.books.iter().flat_map(|b| &b.rows).all(|row| row.3 <= 2)
+    }
+
     pub fn counts(&self) -> (usize, usize) {
         (
             self.books.len(),

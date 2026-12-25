@@ -210,6 +210,50 @@ fn run_merge(window: tauri::WebviewWindow, dir: &std::path::Path, xlsx: bool) {
     });
 }
 
+fn run_backup(window: tauri::WebviewWindow, dir: &std::path::Path) {
+    let path = dir.join("QA – копия.compendium-backup.json");
+    let restored = dir.join("app.compendium.glossary/backups").is_dir();
+    let script = include_str!("backup-smoke.js")
+        .replace("__RESTORED__", if restored { "true" } else { "false" })
+        .replace("__ENGLISH__", if std::env::var_os("TEST_EN").is_some() { "true" } else { "false" });
+    window.eval(script).unwrap();
+    if restored { return; }
+    let mut cancelled = false;
+    glib::timeout_add_local(std::time::Duration::from_millis(250), move || {
+        if let Some(dialog) = gtk::Window::list_toplevels()
+            .into_iter()
+            .filter_map(|w| w.downcast::<gtk::FileChooserDialog>().ok())
+            .find(|w| w.is_visible())
+        {
+            match dialog.action() {
+                gtk::FileChooserAction::Save => {
+                    let suggested = dialog.current_name().unwrap();
+                    assert!(suggested.starts_with("Compendium-20") || suggested == path.file_name().unwrap().to_str().unwrap());
+                    if dialog.filename().as_deref() == Some(&path) {
+                        dialog.response(gtk::ResponseType::Accept);
+                    } else {
+                        assert!(dialog.set_current_folder(path.parent().unwrap()));
+                        dialog.set_current_name(path.file_name().unwrap().to_str().unwrap());
+                    }
+                }
+                gtk::FileChooserAction::Open if !cancelled => {
+                    cancelled = true;
+                    dialog.response(gtk::ResponseType::Cancel);
+                }
+                gtk::FileChooserAction::Open => {
+                    if dialog.filename().as_deref() == Some(&path) {
+                        dialog.response(gtk::ResponseType::Accept);
+                    } else {
+                        dialog.set_filename(&path);
+                    }
+                }
+                _ => panic!("unexpected backup chooser action"),
+            }
+        }
+        glib::ControlFlow::Continue
+    });
+}
+
 pub fn run(window: tauri::WebviewWindow) {
     let dir = std::env::var_os("COMPENDIUM_TEST_DIR")
         .map(std::path::PathBuf::from)
@@ -219,6 +263,10 @@ pub fn run(window: tauri::WebviewWindow) {
         std::env::var_os("XDG_DATA_HOME"),
         Some(dir.clone().into_os_string())
     );
+    if std::env::var_os("TEST_BACKUP").is_some() {
+        run_backup(window, &dir);
+        return;
+    }
     if let Ok(format) = std::env::var("TEST_MERGE") {
         assert!(matches!(format.as_str(), "csv" | "xlsx"));
         run_merge(window, &dir, format == "xlsx");

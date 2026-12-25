@@ -2,6 +2,7 @@
 #[cfg(feature = "ui-smoke")]
 mod smoke;
 mod storage;
+mod backup;
 use std::sync::Mutex;
 use storage::{Library, Store};
 use tauri::{Manager, State};
@@ -77,7 +78,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         tauri::webview_version()?;
         (context, store, webview)
     };
-    tauri::Builder::default().manage(chatgpt::Login::default()).setup(move |app| {
+    tauri::Builder::default().manage(chatgpt::Login::default()).manage(backup::Pending::default()).setup(move |app| {
         #[cfg(feature = "portable")]
         let store = portable_store;
         #[cfg(not(feature = "portable"))]
@@ -102,6 +103,6 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 .build()?;
         }
         Ok(())
-    }).on_window_event(|w,event|{if let tauri::WindowEvent::CloseRequested{api,..}=event{let Some(view)=w.get_webview_window("main") else {return}; if view.eval("if(window.flushAndClose)window.flushAndClose();else window.__TAURI_INTERNALS__.invoke('finish')").is_ok(){api.prevent_close();}}}).invoke_handler(tauri::generate_handler![load,save,ai::translate,extract::extract_terms,chatgpt::chatgpt_status,chatgpt::chatgpt_connect,chatgpt::chatgpt_cancel,chatgpt::chatgpt_disconnect,export::export_book,import::import_book,ready,finish]).run(context)?;
+    }).on_window_event(|w,event|{if let tauri::WindowEvent::CloseRequested{api,..}=event{let Some(view)=w.get_webview_window("main") else {return}; if view.eval("if(window.flushAndClose)window.flushAndClose();else window.__TAURI_INTERNALS__.invoke('finish')").is_ok(){api.prevent_close();}}}).invoke_handler(tauri::generate_handler![load,save,ai::translate,extract::extract_terms,chatgpt::chatgpt_status,chatgpt::chatgpt_connect,chatgpt::chatgpt_cancel,chatgpt::chatgpt_disconnect,export::export_book,import::import_book,backup::backup_create,backup::backup_preview,backup::backup_discard,backup::backup_restore,ready,finish]).run(context)?;
     Ok(())
 }
