@@ -138,10 +138,7 @@ export function start(initial, changed, onStats, importOperation, showBackup) {
     undo = status;
     const trigger = $('[data-act="undo-import"]');
     if (!trigger) return;
-    trigger.disabled = !canUndo();
-    trigger.title = undo.state === "blocked" ? importError("blocked")
-      : undo.state === "none" ? t("Нет импорта для отмены", "There is no import to undo")
-      : savePending ? importError("unsaved") : undoTitle();
+    trigger.hidden = trigger.disabled = !canUndo();
   }
   function replaceLibrary(state) {
     draft = null;
