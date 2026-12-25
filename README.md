@@ -28,9 +28,9 @@
 ## Установка
 
 - **Windows:** запустите установщик или откройте Portable из папки с правом записи. Для Portable нужен [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
-- **Debian / Ubuntu:** `sudo apt install ./Compendium_1.1.0_amd64.deb`.
-- **Fedora:** `sudo dnf install ./Compendium-1.1.0-1.x86_64.rpm`.
-- **AppImage:** выполните `chmod +x Compendium_1.1.0_amd64.AppImage` и откройте файл. Нужны системные GTK 3 и WebKitGTK 4.1.
+- **Debian / Ubuntu:** `sudo apt install ./Compendium_1.2.0_amd64.deb`.
+- **Fedora:** `sudo dnf install ./Compendium-1.2.0-1.x86_64.rpm`.
+- **AppImage:** выполните `chmod +x Compendium_1.2.0_amd64.AppImage` и откройте файл. Нужны системные GTK 3 и WebKitGTK 4.1.
 
 Сборки не подписаны, поэтому Windows может показать предупреждение SmartScreen. Контрольные суммы прилагаются к релизу в `SHA256SUMS.txt`.
 
@@ -71,7 +71,13 @@ CSV поддерживает запятую, точку с запятой и т�
 | Windows Portable | `data\library.sqlite3` рядом с `.exe` |
 | Linux | `$XDG_DATA_HOME/app.compendium.glossary/library.sqlite3` (обычно `~/.local/share/app.compendium.glossary/library.sqlite3`) |
 
-Для резервной копии закройте приложение и скопируйте `library.sqlite3`. При переносе Portable на другой компьютер возьмите всю папку `data` вместе с `.exe`. Сессия ChatGPT остаётся в профиле Windows; установленная и портативная версии не копируют базы друг друга автоматически.
+Установленная и портативная версии не копируют базы друг друга автоматически. Сессия ChatGPT остаётся в профиле пользователя, а не в библиотеке.
+
+## Резервные копии
+
+Внизу окна откройте **Резервные копии → Сохранить копию…**. Файл содержит все глоссарии и настройки библиотеки, но не данные входа. Для переноса на другой компьютер откройте этот файл через **Открыть копию…**. Compendium проверит файл и покажет число глоссариев и записей до и после замены. Перед подтверждённой заменой старая библиотека сохраняется в `backups` рядом с базой.
+
+Файл не зашифрован. Можно сохранить его в папку, которую синхронизирует ваш облачный клиент; Compendium сам не отправляет библиотеку в облако. Подробнее — [Library backups](docs/library-backups.md).
 
 ## Технологии
 
@@ -123,9 +129,9 @@ Choose an x64 build from [GitHub Releases](https://github.com/0ptiRus/Compendium
 ## Installation
 
 - **Windows:** run the installer or open the portable executable from a writable folder. Portable requires the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
-- **Debian / Ubuntu:** `sudo apt install ./Compendium_1.1.0_amd64.deb`.
-- **Fedora:** `sudo dnf install ./Compendium-1.1.0-1.x86_64.rpm`.
-- **AppImage:** run `chmod +x Compendium_1.1.0_amd64.AppImage`, then open the file. The AppImage uses your system's GTK 3 and WebKitGTK 4.1.
+- **Debian / Ubuntu:** `sudo apt install ./Compendium_1.2.0_amd64.deb`.
+- **Fedora:** `sudo dnf install ./Compendium-1.2.0-1.x86_64.rpm`.
+- **AppImage:** run `chmod +x Compendium_1.2.0_amd64.AppImage`, then open the file. The AppImage uses your system's GTK 3 and WebKitGTK 4.1.
 
 Builds are unsigned, so Windows may show a SmartScreen warning. Each release includes a `SHA256SUMS.txt` file.
 
@@ -166,7 +172,13 @@ A cloud provider receives only the data for the operation you run: an excerpt, s
 | Windows Portable | `data\library.sqlite3` beside the `.exe` |
 | Linux | `$XDG_DATA_HOME/app.compendium.glossary/library.sqlite3` (usually `~/.local/share/app.compendium.glossary/library.sqlite3`) |
 
-Back up `library.sqlite3` with the app closed. To move Portable to another computer, take the executable and its entire `data` folder. ChatGPT sign-in stays in your Windows profile, and the installed and portable editions do not copy each other's libraries automatically.
+The installed and portable editions do not copy each other's libraries automatically. ChatGPT sign-in stays in your user profile, not in the library.
+
+## Library backups
+
+In the footer, choose **Library backups → Save backup…**. The file includes all glossaries and library settings, but no sign-in data. To move a library to another computer, select the file with **Open backup…**. Compendium validates it and shows the glossary and entry counts before and after replacement. If you confirm, Compendium saves the previous library to `backups` beside the database before replacing it.
+
+The file is not encrypted. You can save it into a folder synced by your cloud client; Compendium does not upload the library itself. See [Library backups](docs/library-backups.md) for details.
 
 ## Technology
 
