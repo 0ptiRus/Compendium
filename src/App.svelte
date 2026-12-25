@@ -14,7 +14,7 @@
     saving: Promise<void> | undefined,
     timer: number;
   let backupDialog: { show: () => void; isBusy: () => boolean };
-  let backupAvailable = $state(false), backupNote = $state(""), recovered = $state("");
+  let backupNote = $state(""), recovered = $state("");
   let importBusy = $state(false);
   let editor: ReturnType<typeof start> | undefined;
   async function savedRevision() {
@@ -50,6 +50,7 @@
       }
     }
     status = "saved";
+    editor?.setSavePending(false);
   }
   function flush() {
     clearTimeout(timer);
@@ -106,9 +107,10 @@
           stats = text;
         },
         importOperation,
+        () => { if (!importBusy) backupDialog.show(); },
       );
       await flush();
-      backupAvailable = true;
+      editor.enableBackup();
       try {
         recovered = sessionStorage.getItem("compendium-recovery-notice") ?? "";
         sessionStorage.removeItem("compendium-recovery-notice");
@@ -143,9 +145,6 @@
 {/if}
 <footer>
   <span>{stats}</span>
-  <button type="button" class="backup-trigger" disabled={!backupAvailable || importBusy} onclick={() => backupDialog.show()}>
-    {ru ? "Резервные копии" : "Library backups"}
-  </button>
   <span class="push" role="status">
     {status === "saved"
       ? ru

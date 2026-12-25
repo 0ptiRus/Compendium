@@ -4,7 +4,7 @@ import { preview } from "./import.js";
 import { assistant } from "./ai.js";
 import { termKey } from "./extract.js";
 import { resizeColumns } from "./columns.js";
-export function start(initial, changed, onStats, importOperation) {
+export function start(initial, changed, onStats, importOperation, showBackup) {
   let exporting = false;
   const $ = (s) => document.querySelector(s),
     app = $("#app"),
@@ -31,6 +31,7 @@ export function start(initial, changed, onStats, importOperation) {
     list: "M4 5h16M4 12h16M4 19h16",
     tick: "M5 12l5 5L20 6",
     undo: "M9 10 4 5m0 0h8M4 5v8m0-8h8a7 7 0 0 1 0 14H8",
+    backup: "M4 8h16v12H4zM3 4h18v4H3zM10 12h4",
   };
   const icon = (k) =>
       `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[k]}"/></svg>`,
@@ -42,6 +43,7 @@ export function start(initial, changed, onStats, importOperation) {
         .replaceAll('"', "&quot;");
   let db = initial?.library ?? { revision: 0, lang: "ru", theme: 0, id: 0, books: [] };
   let undo = initial?.undo ?? { state: "none" };
+  let savePending = false, backupReady = false;
   const keys = new WeakMap();
   function rememberKeys(state) {
     state.library.books.forEach((b, i) => keys.set(b, state.keys[i]));
@@ -115,6 +117,7 @@ export function start(initial, changed, onStats, importOperation) {
     const next = serialize();
     if (next !== snapshot) {
       snapshot = next;
+      setSavePending(true);
       changed(next);
     }
   }
@@ -122,10 +125,23 @@ export function start(initial, changed, onStats, importOperation) {
     return `<button type="button" class="${cls}" data-act="${action}" title="${esc(label)}" aria-label="${esc(label)}">${icon(k)}${show ? esc(label) : ""}</button>`;
   }
   const undoTitle = () => t("Отменить последний импорт", "Undo last import");
+  const canUndo = () => undo.state === "available" && !savePending;
+  function enableBackup() {
+    backupReady = true;
+    $('[data-act="backups"]').disabled = false;
+  }
+  function setSavePending(pending) {
+    savePending = pending;
+    setUndo(undo);
+  }
   function setUndo(status) {
     undo = status;
     const trigger = $('[data-act="undo-import"]');
-    if (trigger) trigger.hidden = undo.state === "none";
+    if (!trigger) return;
+    trigger.disabled = !canUndo();
+    trigger.title = undo.state === "blocked" ? importError("blocked")
+      : undo.state === "none" ? t("Нет импорта для отмены", "There is no import to undo")
+      : savePending ? importError("unsaved") : undoTitle();
   }
   function replaceLibrary(state) {
     draft = null;
@@ -145,7 +161,9 @@ export function start(initial, changed, onStats, importOperation) {
   }
   function focusImport(action = "import") {
     const trigger = $(`[data-act="${action}"]`);
-    (trigger?.offsetParent ? trigger : $("#query") || $(".empty-library button"))?.focus();
+    const fallback = $('[data-act="import"]');
+    (trigger?.offsetParent && !trigger.disabled ? trigger
+      : fallback?.offsetParent ? fallback : $("#query") || $(".empty-library button"))?.focus();
   }
   async function undoImport() {
     leaveDraft();
@@ -261,6 +279,8 @@ export function start(initial, changed, onStats, importOperation) {
       )}<th>${t("Статус", "Status")}</th></tr></thead><tbody></tbody></table><div id="empty"></div>${btn("bulk", "list", t("Вставить список", "Paste list"), "add", true)}</div></div>` : `<div class="page empty-library"><div class="heading"><h1>${t("Библиотека пуста", "Your library is empty")}</h1></div><p class="muted">${t("Создайте первый глоссарий или импортируйте его из файла.", "Create your first glossary or import one from a file.")}</p>${btn("new", "plus", add, "primary", true)}</div>`}</main>`;
     $('[data-act="import"]').insertAdjacentHTML("afterend", btn("undo-import", "undo", undoTitle(), "muted import-undo", true));
     setUndo(undo);
+    $('[data-act="lang"]').insertAdjacentHTML("afterend", btn("backups", "backup", t("Резервные копии", "Library backups"), "icon backup-trigger"));
+    $('[data-act="backups"]').disabled = !backupReady;
     if (!book) {
       document.onfocusin = null;
       onStats(db.lang, t("Глоссариев: 0", "Glossaries: 0"));
@@ -579,6 +599,10 @@ export function start(initial, changed, onStats, importOperation) {
       return reset();
     }
     if (a.startsWith("more")) return rowMenu(i);
+    if (a === "backups" && backupReady && !app.inert) {
+      $('[data-act="backups"]').focus();
+      return showBackup();
+    }
     if (a === "lang" || a === "theme") {
       let lang = a === "lang",
         target = `[data-act=${a}]`;
@@ -697,7 +721,7 @@ export function start(initial, changed, onStats, importOperation) {
               },
       });
     }
-    if (a === "undo-import" && !exporting) return undoImport();
+    if (a === "undo-import" && !exporting && canUndo()) return undoImport();
     if (a === "import" && !exporting) {
       leaveDraft();
       const target = book;
@@ -792,5 +816,5 @@ export function start(initial, changed, onStats, importOperation) {
     render();
   };
   render();
-  return { setUndo, replaceLibrary };
+  return { setUndo, setSavePending, replaceLibrary, enableBackup };
 }

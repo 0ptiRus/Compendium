@@ -361,10 +361,6 @@ footer {
 footer svg {
   width: 15px;
 }
-.backup-trigger {
-  margin-left: 4px;
-  padding: 3px 8px;
-}
 .library-backup {
   max-height: 94vh;
   overflow: auto;
@@ -939,5 +935,5 @@ footer {
 .start {
   padding: 40px;
 }
-.import-undo[hidden] { display: none; }
+.import-undo:disabled:hover { background: transparent; color: var(--mute); }
 .import-undo-summary { overflow-wrap: anywhere; }

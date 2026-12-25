@@ -20,6 +20,9 @@ setTimeout(async () => {
   const trigger = ".backup-trigger";
   let step = "start";
   try {
+    check($(trigger)?.previousElementSibling?.dataset.act === "lang" && $(trigger).closest(".bar"), "backup is not next to language in the toolbar");
+    check($(trigger).querySelector('svg[aria-hidden="true"]') && !$(trigger).textContent.trim(), "backup trigger is not icon-only");
+    check(!$("footer " + trigger), "old backup trigger remains in footer");
     if (__RESTORED__) {
       check(note()?.value === "Saved in snapshot", "restored note was not rendered");
       check((await load()).books[0].rows[0][2] === "Saved in snapshot", "snapshot was not persisted");
@@ -30,7 +33,9 @@ setTimeout(async () => {
     if (__ENGLISH__) {
       click("[data-act=lang]");
       document.querySelectorAll(".pop button")[1].click();
-      await waitFor(() => $(trigger).textContent.includes("Library backups"), "English label");
+      await waitFor(() => $(trigger).getAttribute("aria-label") === "Library backups" && $(trigger).title === "Library backups", "English label and tooltip");
+    } else {
+      check($(trigger).getAttribute("aria-label") === "Резервные копии" && $(trigger).title === "Резервные копии", "Russian label and tooltip");
     }
     setNote("Saved in snapshot");
     step = "save";
