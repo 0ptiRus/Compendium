@@ -193,7 +193,11 @@ fn run_merge(window: tauri::WebviewWindow, dir: &std::path::Path, xlsx: bool) {
     let script = include_str!("merge-smoke.js")
         .replace("__PAIR_MISMATCH__", if xlsx { "true" } else { "false" })
         .replace("__CAPTURE__", if capture { "true" } else { "false" });
-    window.eval(script).unwrap();
+    if let Ok(mode) = std::env::var("TEST_IMPORT_UNDO") {
+        run_import_undo(&window, &mode);
+    } else {
+        window.eval(script).unwrap();
+    }
     glib::timeout_add_local(std::time::Duration::from_millis(250), move || {
         for dialog in gtk::Window::list_toplevels()
             .into_iter()
@@ -208,6 +212,12 @@ fn run_merge(window: tauri::WebviewWindow, dir: &std::path::Path, xlsx: bool) {
         }
         glib::ControlFlow::Continue
     });
+}
+
+fn run_import_undo(window: &tauri::WebviewWindow, mode: &str) {
+    assert!(matches!(mode, "merge" | "create" | "resume" | "block"));
+    let script = include_str!("import-undo-smoke.js").replace("__MODE__", &serde_json::to_string(mode).unwrap());
+    window.eval(script).unwrap();
 }
 
 fn run_backup(window: tauri::WebviewWindow, dir: &std::path::Path) {
@@ -265,6 +275,10 @@ pub fn run(window: tauri::WebviewWindow) {
     );
     if std::env::var_os("TEST_BACKUP").is_some() {
         run_backup(window, &dir);
+        return;
+    }
+    if std::env::var("TEST_IMPORT_UNDO").as_deref() == Ok("resume") {
+        run_import_undo(&window, "resume");
         return;
     }
     if let Ok(format) = std::env::var("TEST_MERGE") {
@@ -352,10 +366,12 @@ pub fn run(window: tauri::WebviewWindow) {
                 step += 1;
             }
             (8, None) => {
-                window.eval(r#"(()=>{
+                window.eval(r#"(async()=>{
               const $=s=>document.querySelector(s),count=()=>document.querySelectorAll('tbody tr').length;
               if(!$('.importer')||!$('#hasHeading').checked)return;
-              $('#modal .primary').click();if(count()!==12||document.querySelectorAll('nav button').length!==4)return;
+              $('#modal .primary').click();
+              for(let i=0;i<30&&document.querySelectorAll('nav button').length!==4;i++)await new Promise(r=>setTimeout(r,50));
+              if(count()!==12||document.querySelectorAll('nav button').length!==4)return;
               const add=()=> $('[data-act=add]').click();add();if(count()!==13)return;
               $('tbody tr:last-child input[data-j="1"]').focus();if(count()!==13)return;
               $('#query').focus();if(count()!==12)return;

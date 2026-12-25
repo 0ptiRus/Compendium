@@ -939,3 +939,5 @@ footer {
 .start {
   padding: 40px;
 }
+.import-undo[hidden] { display: none; }
+.import-undo-summary { overflow-wrap: anywhere; }

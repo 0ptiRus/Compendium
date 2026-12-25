@@ -1,22 +1,22 @@
-use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
+use rusqlite::{params, Connection, OptionalExtension, Transaction, TransactionBehavior};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
-type Entry = (String, String, String, u8);
-#[derive(Serialize, Deserialize, PartialEq, Debug)]
+pub type Entry = (String, String, String, u8);
+#[derive(Clone, Serialize, Deserialize, PartialEq, Debug)]
 pub struct Book {
-    name: String,
+    pub(crate) name: String,
     from: String,
     to: String,
     topic: String,
-    rows: Vec<Entry>,
+    pub(crate) rows: Vec<Entry>,
 }
 #[derive(Serialize, Deserialize, PartialEq, Debug)]
 pub struct Library {
     pub revision: i64,
     lang: String,
     theme: u8,
-    id: usize,
-    books: Vec<Book>,
+    pub(crate) id: usize,
+    pub(crate) books: Vec<Book>,
 }
 impl Library {
     pub fn valid_snapshot(&self) -> bool {
@@ -44,10 +44,14 @@ impl Store {
     pub fn open(path: &Path) -> rusqlite::Result<Self> {
         let db = Connection::open(path)?;
         db.execute_batch("PRAGMA foreign_keys=ON; BEGIN; CREATE TABLE IF NOT EXISTS settings(singleton INTEGER PRIMARY KEY CHECK(singleton=1),revision INTEGER NOT NULL,lang TEXT NOT NULL,theme INTEGER NOT NULL,active INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS glossaries(id INTEGER PRIMARY KEY,name TEXT NOT NULL,src TEXT NOT NULL,dst TEXT NOT NULL,topic TEXT NOT NULL); CREATE TABLE IF NOT EXISTS entries(book INTEGER NOT NULL REFERENCES glossaries ON DELETE CASCADE,pos INTEGER NOT NULL,term TEXT NOT NULL,translation TEXT NOT NULL,note TEXT NOT NULL,status INTEGER NOT NULL CHECK(status BETWEEN 0 AND 2),PRIMARY KEY(book,pos));COMMIT;")?;
+        crate::import_undo::ensure_tables(&db)?;
         Ok(Self(db))
     }
     pub fn load(&mut self) -> rusqlite::Result<Option<Library>> {
         let tx = self.0.transaction()?;
+        Self::read_library(&tx)
+    }
+    pub(crate) fn read_library(tx: &Transaction<'_>) -> rusqlite::Result<Option<Library>> {
         let Some(mut lib) = tx
             .query_row(
                 "SELECT revision,lang,theme,active FROM settings WHERE singleton=1",
@@ -89,15 +93,21 @@ impl Store {
         Ok(Some(lib))
     }
     pub fn save(&mut self, lib: &Library) -> rusqlite::Result<i64> {
+        let tx = self.0.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let revision = Self::write_library(&tx, lib)?;
+        // Full-library replacement (including backup restore) has no surviving identities.
+        tx.execute("DELETE FROM import_identity", [])?;
+        tx.execute("DELETE FROM import_undo", [])?;
+        tx.commit()?;
+        Ok(revision)
+    }
+    pub(crate) fn write_library(tx: &Transaction<'_>, lib: &Library) -> rusqlite::Result<i64> {
         if lib.id >= lib.books.len().max(1)
             || lib.theme > 2
             || !matches!(lib.lang.as_str(), "ru" | "en")
         {
             return Err(rusqlite::Error::InvalidQuery);
         }
-        let tx = self
-            .0
-            .transaction_with_behavior(TransactionBehavior::Immediate)?;
         let rev: i64 = tx.query_row("SELECT COALESCE(MAX(revision),0) FROM settings", [], |r| {
             r.get(0)
         })?;
@@ -106,9 +116,10 @@ impl Store {
                 "Library changed in another window".into(),
             ));
         }
+        let next = rev.checked_add(1).ok_or(rusqlite::Error::InvalidQuery)?;
         tx.execute(
             "INSERT OR REPLACE INTO settings VALUES(1,?,?,?,?)",
-            params![rev + 1, lib.lang, lib.theme, sqlite_index(lib.id)?],
+            params![next, lib.lang, lib.theme, sqlite_index(lib.id)?],
         )?;
         tx.execute("DELETE FROM glossaries", [])?;
         {
@@ -122,8 +133,7 @@ impl Store {
                 }
             }
         }
-        tx.commit()?;
-        Ok(rev + 1)
+        Ok(next)
     }
 }
 #[cfg(test)]

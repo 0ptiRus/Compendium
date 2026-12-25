@@ -4,7 +4,7 @@ import { preview } from "./import.js";
 import { assistant } from "./ai.js";
 import { termKey } from "./extract.js";
 import { resizeColumns } from "./columns.js";
-export function start(library, changed, onStats) {
+export function start(initial, changed, onStats, importOperation) {
   let exporting = false;
   const $ = (s) => document.querySelector(s),
     app = $("#app"),
@@ -30,6 +30,7 @@ export function start(library, changed, onStats) {
     edit: "M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4",
     list: "M4 5h16M4 12h16M4 19h16",
     tick: "M5 12l5 5L20 6",
+    undo: "M9 10 4 5m0 0h8M4 5v8m0-8h8a7 7 0 0 1 0 14H8",
   };
   const icon = (k) =>
       `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[k]}"/></svg>`,
@@ -39,7 +40,20 @@ export function start(library, changed, onStats) {
         .replaceAll("<", "&lt;")
         .replaceAll(">", "&gt;")
         .replaceAll('"', "&quot;");
-  const db = library ?? { revision: 0, lang: "ru", theme: 0, id: 0, books: [] };
+  let db = initial?.library ?? { revision: 0, lang: "ru", theme: 0, id: 0, books: [] };
+  let undo = initial?.undo ?? { state: "none" };
+  const keys = new WeakMap();
+  function rememberKeys(state) {
+    state.library.books.forEach((b, i) => keys.set(b, state.keys[i]));
+  }
+  if (initial) rememberKeys(initial);
+  function bookKey(b) {
+    if (!keys.has(b)) {
+      const bytes = crypto.getRandomValues(new Uint8Array(16));
+      keys.set(b, Array.from(bytes, (n) => n.toString(16).padStart(2, "0")).join(""));
+    }
+    return keys.get(b);
+  }
   let collapsed = narrow.matches,
     q = "",
     filter = -1,
@@ -83,18 +97,22 @@ export function start(library, changed, onStats) {
   }
   for (const event of ["pointerdown", "focusin", "click"])
     document.addEventListener(event, (e) => leaveDraft(e.target), true);
-  let snapshot = JSON.stringify(library);
-  function save() {
-    const next = blank(draft)
-      ? JSON.stringify({
+  function serialize() {
+    const library = blank(draft)
+      ? {
           ...db,
           books: db.books.map((b) =>
             b === book
               ? { ...b, rows: b.rows.filter((row) => row !== draft) }
               : b,
           ),
-        })
-      : JSON.stringify(db);
+        }
+      : db;
+    return JSON.stringify({ library, keys: db.books.map(bookKey) });
+  }
+  let snapshot = initial ? serialize() : "";
+  function save() {
+    const next = serialize();
     if (next !== snapshot) {
       snapshot = next;
       changed(next);
@@ -102,6 +120,62 @@ export function start(library, changed, onStats) {
   }
   function btn(action, k, label, cls = "icon", show = false) {
     return `<button type="button" class="${cls}" data-act="${action}" title="${esc(label)}" aria-label="${esc(label)}">${icon(k)}${show ? esc(label) : ""}</button>`;
+  }
+  const undoTitle = () => t("Отменить последний импорт", "Undo last import");
+  function setUndo(status) {
+    undo = status;
+    const trigger = $('[data-act="undo-import"]');
+    if (trigger) trigger.hidden = undo.state === "none";
+  }
+  function replaceLibrary(state) {
+    draft = null;
+    db = state.library;
+    rememberKeys(state);
+    undo = state.undo;
+    snapshot = serialize();
+    reset();
+  }
+  function importError(error) {
+    return {
+      stale: t("Библиотека изменилась. Откройте предпросмотр заново.", "The library changed. Open the preview again."),
+      blocked: t("Откат недоступен: глоссарий изменён или удалён после импорта.", "Cannot undo: the glossary was edited or deleted after import."),
+      unsaved: t("Сначала сохраните текущие изменения.", "Save your current changes first."),
+      no_change: t("Нет изменений для импорта.", "There are no changes to import."),
+    }[error] || t("Не удалось записать изменения. Попробуйте ещё раз.", "Could not save the changes. Try again.");
+  }
+  function focusImport(action = "import") {
+    const trigger = $(`[data-act="${action}"]`);
+    (trigger?.offsetParent ? trigger : $("#query") || $(".empty-library button"))?.focus();
+  }
+  async function undoImport() {
+    leaveDraft();
+    try {
+      const view = await importOperation("preview_import_undo");
+      if (view.state !== "available") {
+        focusImport("undo-import");
+        return notice(view.state === "blocked" ? importError("blocked") : t("Нет импорта для отмены.", "There is no import to undo."));
+      }
+      if (document.querySelector("dialog[open]")) return;
+      const effect = view.created
+        ? t(`Будет удалён созданный импортом глоссарий целиком. Записей: ${view.added}.`, `The entire glossary created by the import will be removed. Entries: ${view.added}.`)
+        : t(`Будет удалено добавленных записей: ${view.added}. Будет восстановлено заменённых записей: ${view.replaced}.`, `Added entries to remove: ${view.added}. Replaced entries to restore: ${view.replaced}.`);
+      form(undoTitle(), `<div class="import-undo-summary" id="import-undo-effect"><strong>${esc(view.name)}</strong><p>${effect}</p></div>`, t("Подтвердить отмену", "Confirm undo"), async () => {
+        try {
+          await importOperation("apply_import_undo", {revision: view.revision, operation: view.operation});
+          focusImport();
+          notice(t("Последний импорт отменён", "Last import undone"));
+        } catch (error) {
+          focusImport("undo-import");
+          notice(importError(error));
+        }
+      }, true);
+      modal.addEventListener("close", () => {
+        if (!modal.open) focusImport("undo-import");
+      }, {once: true});
+    } catch (error) {
+      focusImport("undo-import");
+      notice(importError(error));
+    }
   }
   const choices = () => [t("Все статусы", "All statuses"), ...labels()];
   function picker() {
@@ -185,6 +259,8 @@ export function start(library, changed, onStats) {
       .join(
         "",
       )}<th>${t("Статус", "Status")}</th></tr></thead><tbody></tbody></table><div id="empty"></div>${btn("bulk", "list", t("Вставить список", "Paste list"), "add", true)}</div></div>` : `<div class="page empty-library"><div class="heading"><h1>${t("Библиотека пуста", "Your library is empty")}</h1></div><p class="muted">${t("Создайте первый глоссарий или импортируйте его из файла.", "Create your first glossary or import one from a file.")}</p>${btn("new", "plus", add, "primary", true)}</div>`}</main>`;
+    $('[data-act="import"]').insertAdjacentHTML("afterend", btn("undo-import", "undo", undoTitle(), "muted import-undo", true));
+    setUndo(undo);
     if (!book) {
       document.onfocusin = null;
       onStats(db.lang, t("Глоссариев: 0", "Glossaries: 0"));
@@ -260,8 +336,10 @@ export function start(library, changed, onStats) {
     count();
     save();
   };
-  function form(title, content, submit, fn) {
-    modal.innerHTML = `<form><div class="flex"><h2 id="title">${title}</h2>${btn("cancel", "close", t("Закрыть", "Close"), "icon push")}</div>${content}<div class="flex end"><button type="button" data-act="cancel">${t("Отмена", "Cancel")}</button><button class="primary">${submit}</button></div></form>`;
+  function form(title, content, submit, fn, focusCancel = false) {
+    modal.removeAttribute("aria-describedby");
+    modal.innerHTML = `<form><div class="flex"><h2 id="title">${title}</h2>${btn("cancel", "close", t("Закрыть", "Close"), "icon push")}</div>${content}<div class="flex end"><button type="button" data-act="cancel"${focusCancel ? " autofocus" : ""}>${t("Отмена", "Cancel")}</button><button class="primary">${submit}</button></div></form>`;
+    if (focusCancel) modal.setAttribute("aria-describedby", "import-undo-effect");
     modal.querySelector("form").onsubmit = (e) => {
       e.preventDefault();
       let data = Object.fromEntries(new FormData(e.target));
@@ -619,6 +697,7 @@ export function start(library, changed, onStats) {
               },
       });
     }
+    if (a === "undo-import" && !exporting) return undoImport();
     if (a === "import" && !exporting) {
       leaveDraft();
       const target = book;
@@ -633,20 +712,28 @@ export function start(library, changed, onStats) {
               notice,
               popup,
               target,
-              merge: ({ target, base, rows, added, replaced }) => {
+              merge: async ({ target, base, rows, added, replaced }) => {
                 if (!db.books.includes(target) || JSON.stringify(target) !== base)
                   return notice(t("Глоссарий изменился. Откройте импорт заново.", "The glossary changed. Open the import again."));
-                target.rows = rows;
-                if (target === book) reset();
-                else render();
-                const trigger = $('[data-act="import"]');
-                (trigger?.offsetParent ? trigger : $("#query"))?.focus();
-                notice(t(`Добавлено: ${added} · Заменено: ${replaced}`, `Added: ${added} · Replaced: ${replaced}`));
+                try {
+                  await importOperation("apply_import", {action: {kind: "merge", target: bookKey(target), rows}});
+                  notice(t(`Добавлено: ${added} · Заменено: ${replaced}`, `Added: ${added} · Replaced: ${replaced}`));
+                } catch (error) {
+                  notice(importError(error));
+                } finally {
+                  focusImport();
+                }
               },
-              commit: (data) => {
-                db.id = db.books.push(data) - 1;
-                if (narrow.matches) collapsed = true;
-                reset();
+              commit: async (data) => {
+                try {
+                  await importOperation("apply_import", {action: {kind: "create", book: data}});
+                  if (narrow.matches) { collapsed = true; render(); }
+                  notice(t("Глоссарий импортирован", "Glossary imported"));
+                } catch (error) {
+                  notice(importError(error));
+                } finally {
+                  focusImport();
+                }
               },
             });
         })
@@ -705,4 +792,5 @@ export function start(library, changed, onStats) {
     render();
   };
   render();
+  return { setUndo, replaceLibrary };
 }
