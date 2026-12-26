@@ -28,9 +28,9 @@
 ## Установка
 
 - **Windows:** запустите установщик или откройте Portable из папки с правом записи. Для Portable нужен [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
-- **Debian / Ubuntu:** `sudo apt install ./Compendium_1.2.0_amd64.deb`.
-- **Fedora:** `sudo dnf install ./Compendium-1.2.0-1.x86_64.rpm`.
-- **AppImage:** выполните `chmod +x Compendium_1.2.0_amd64.AppImage` и откройте файл. Нужны системные GTK 3 и WebKitGTK 4.1.
+- **Debian / Ubuntu:** `sudo apt install ./Compendium_1.3.0_amd64.deb`.
+- **Fedora:** `sudo dnf install ./Compendium-1.3.0-1.x86_64.rpm`.
+- **AppImage:** выполните `chmod +x Compendium_1.3.0_amd64.AppImage` и откройте файл. Нужны системные GTK 3 и WebKitGTK 4.1.
 
 Сборки не подписаны, поэтому Windows может показать предупреждение SmartScreen. Контрольные суммы прилагаются к релизу в `SHA256SUMS.txt`.
 
@@ -48,6 +48,8 @@
 CSV поддерживает запятую, точку с запятой и табуляцию. При импорте XLSX читается первый лист. Ограничения импорта: 10 МБ, 10 000 записей, 32 столбца. Строки без термина пропускаются. При создании нового глоссария дубликаты из файла сохраняются.
 
 При обновлении загляните в категории «Новые», «Дубли и без изменений» и «Конфликты». Существующая запись сохраняется, пока вы явно не примете изменение. Пустые ячейки не стирают данные; строки с несколькими возможными соответствиями пропускаются. Изменённый перевод возвращается на проверку.
+
+**Отменить последний импорт** появляется под кнопкой импорта, когда откат доступен. Он сохраняется после перезапуска, но не перезаписывает правки, сделанные после импорта в затронутом глоссарии. Подробнее — [откат импорта](docs/import-undo.md).
 
 ## Помощь ИИ
 
@@ -75,7 +77,7 @@ CSV поддерживает запятую, точку с запятой и т�
 
 ## Резервные копии
 
-Внизу окна откройте **Резервные копии → Сохранить копию…**. Файл содержит все глоссарии и настройки библиотеки, но не данные входа. Для переноса на другой компьютер откройте этот файл через **Открыть копию…**. Compendium проверит файл и покажет число глоссариев и записей до и после замены. Перед подтверждённой заменой старая библиотека сохраняется в `backups` рядом с базой.
+Нажмите иконку **Резервные копии** рядом с выбором языка и выберите **Сохранить копию…**. Файл содержит все глоссарии и настройки библиотеки, но не данные входа. Для переноса на другой компьютер откройте этот файл через **Открыть копию…**. Compendium проверит файл и покажет число глоссариев и записей до и после замены. Перед подтверждённой заменой старая библиотека сохраняется в `backups` рядом с базой.
 
 Файл не зашифрован. Можно сохранить его в папку, которую синхронизирует ваш облачный клиент; Compendium сам не отправляет библиотеку в облако. Подробнее — [Library backups](docs/library-backups.md).
 
@@ -129,9 +131,9 @@ Choose an x64 build from [GitHub Releases](https://github.com/0ptiRus/Compendium
 ## Installation
 
 - **Windows:** run the installer or open the portable executable from a writable folder. Portable requires the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
-- **Debian / Ubuntu:** `sudo apt install ./Compendium_1.2.0_amd64.deb`.
-- **Fedora:** `sudo dnf install ./Compendium-1.2.0-1.x86_64.rpm`.
-- **AppImage:** run `chmod +x Compendium_1.2.0_amd64.AppImage`, then open the file. The AppImage uses your system's GTK 3 and WebKitGTK 4.1.
+- **Debian / Ubuntu:** `sudo apt install ./Compendium_1.3.0_amd64.deb`.
+- **Fedora:** `sudo dnf install ./Compendium-1.3.0-1.x86_64.rpm`.
+- **AppImage:** run `chmod +x Compendium_1.3.0_amd64.AppImage`, then open the file. The AppImage uses your system's GTK 3 and WebKitGTK 4.1.
 
 Builds are unsigned, so Windows may show a SmartScreen warning. Each release includes a `SHA256SUMS.txt` file.
 
@@ -149,6 +151,8 @@ Close Compendium first. On Windows, run the new installer over the existing inst
 CSV supports commas, semicolons, and tabs. XLSX import reads values from the first sheet. Imports are limited to 10 MB, 10,000 entries, and 32 columns. Rows without a term are skipped. When creating a new glossary, duplicates in the file are kept.
 
 When updating a glossary, review new entries, duplicates and unchanged entries, and conflicts. The current entry is kept unless you explicitly accept a change. Blank cells do not erase data, and ambiguous matches are skipped. A changed translation is marked for review.
+
+**Undo last import** appears below Import only when undo is available. It survives a restart but never overwrites later edits to the affected glossary. See [Import undo](docs/import-undo.md).
 
 ## AI assistance
 
@@ -176,7 +180,7 @@ The installed and portable editions do not copy each other's libraries automatic
 
 ## Library backups
 
-In the footer, choose **Library backups → Save backup…**. The file includes all glossaries and library settings, but no sign-in data. To move a library to another computer, select the file with **Open backup…**. Compendium validates it and shows the glossary and entry counts before and after replacement. If you confirm, Compendium saves the previous library to `backups` beside the database before replacing it.
+Use the **Library backups** icon next to the language switcher, then choose **Save backup…**. The file includes all glossaries and library settings, but no sign-in data. To move a library to another computer, select the file with **Open backup…**. Compendium validates it and shows the glossary and entry counts before and after replacement. If you confirm, Compendium saves the previous library to `backups` beside the database before replacing it.
 
 The file is not encrypted. You can save it into a folder synced by your cloud client; Compendium does not upload the library itself. See [Library backups](docs/library-backups.md) for details.
 

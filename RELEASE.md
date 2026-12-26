@@ -28,7 +28,7 @@ npm run tauri build -- --bundles nsis --target x86_64-pc-windows-msvc -- --locke
 
 ```sh
 npm run tauri build -- --bundles deb -- --locked
-bash .github/scripts/build-appimage.sh src-tauri/target/release/bundle/deb/Compendium_1.2.0_amd64.deb ./Compendium_1.2.0_amd64.AppImage
+bash .github/scripts/build-appimage.sh src-tauri/target/release/bundle/deb/Compendium_1.3.0_amd64.deb ./Compendium_1.3.0_amd64.AppImage
 ```
 
 Отдельно, на Windows x64, портативный файл без установщика (статический MSVC CRT):
@@ -37,7 +37,7 @@ bash .github/scripts/build-appimage.sh src-tauri/target/release/bundle/deb/Compe
 $env:CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS = '-C target-feature=+crt-static'
 npm run tauri build -- --no-bundle --features portable --target x86_64-pc-windows-msvc -- --locked
 Remove-Item Env:CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS
-Copy-Item src-tauri/target/x86_64-pc-windows-msvc/release/compendium.exe Compendium_1.2.0_x64-portable.exe
+Copy-Item src-tauri/target/x86_64-pc-windows-msvc/release/compendium.exe Compendium_1.3.0_x64-portable.exe
 ```
 
 Не передавайте `--features portable` для NSIS. Проверьте запуск `.exe` из папки с пробелами и из другого рабочего каталога, переместите папку целиком и убедитесь, что `data/library.sqlite3` сохранилась и глоссарий отображается. WebView2 остаётся системной зависимостью.
@@ -53,5 +53,5 @@ Windows-сборке с динамическим MSVC CRT нужен [Microsoft 
 1. Запустить сборку на обеих целевых платформах. Проверить установку, запуск и выход на чистой учётной записи, открытие из меню приложений, удаление приложения без потери библиотеки. Windows: отдельная проверка новой системы без WebView2 и повторной установки с готовым WebView2.
 2. Создать глоссарий и добавить термины. Перезапустить приложение и убедиться, что изменения сохранены. Проверить RU/EN, обе темы, CSV/XLSX в обе стороны и открытие DOCX; базовые функции должны работать без сети.
 3. Проверить вход через браузер, отмену, выход и повторный вход. Прогнать «Термины из текста» и «Заполнить с ИИ» на вымышленном тексте. До подтверждения база не меняется.
-4. Проверить сохранение бэкапа, отмену предпросмотра, восстановление и содержимое страховочной копии в `backups`. Повторить запуск новой версии на копии библиотеки 1.1.0. В этой версии миграции базы нет; без правок новая версия не должна менять исходный файл.
+4. Проверить сохранение бэкапа, отмену предпросмотра, восстановление и содержимое страховочной копии в `backups`. Проверить обновление на копии заполненной библиотеки 1.2.0: SQLite добавляет служебные таблицы, но не изменяет существующие пользовательские строки. Проверить откат импорта после перезапуска и его недоступность после правки затронутого глоссария.
 5. Перед публичным релизом согласовать лицензию, репозиторий и статус подписи, собрать установщики из одного коммита, проверить контрольные суммы и задокументировать платформенные ограничения. Тесты под Wine не заменяют запуск на Windows.
