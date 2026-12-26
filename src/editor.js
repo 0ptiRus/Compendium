@@ -4,6 +4,9 @@ import { preview } from "./import.js";
 import { assistant } from "./ai.js";
 import { termKey } from "./extract.js";
 import { resizeColumns } from "./columns.js";
+
+const shortcuts = { new: "Shift+N", add: "N", import: "I", export: "E", search: "F" };
+
 export function start(initial, changed, onStats, importOperation, showBackup) {
   let exporting = false;
   const $ = (s) => document.querySelector(s),
@@ -122,7 +125,8 @@ export function start(initial, changed, onStats, importOperation, showBackup) {
     }
   }
   function btn(action, k, label, cls = "icon", show = false) {
-    return `<button type="button" class="${cls}" data-act="${action}" title="${esc(label)}" aria-label="${esc(label)}">${icon(k)}${show ? esc(label) : ""}</button>`;
+    const shortcut = shortcuts[action];
+    return `<button type="button" class="${cls}" data-act="${action}" title="${esc(label)}${shortcut ? ` (Ctrl+${shortcut})` : ""}" aria-label="${esc(label)}"${shortcut ? ` aria-keyshortcuts="Control+${shortcut}"` : ""}>${icon(k)}${show ? esc(label) : ""}</button>`;
   }
   const undoTitle = () => t("Отменить последний импорт", "Undo last import");
   const canUndo = () => undo.state === "available" && !savePending;
@@ -284,7 +288,10 @@ export function start(initial, changed, onStats, importOperation, showBackup) {
       save();
       return;
     }
-    $("#query").oninput = (e) => {
+    const query = $("#query");
+    query.title = `${search} (Ctrl+${shortcuts.search})`;
+    query.setAttribute("aria-keyshortcuts", `Control+${shortcuts.search}`);
+    query.oninput = (e) => {
       q = e.target.value;
       rows();
     };
@@ -417,10 +424,24 @@ export function start(initial, changed, onStats, importOperation, showBackup) {
     insert(s, +(e.target.closest("tr")?.dataset.i ?? -1));
   };
   document.onkeydown = (e) => {
-    if (document.querySelector("dialog[open]")) return;
-    if (e.ctrlKey && e.code === "KeyF") {
-      e.preventDefault();
-      $("#query")?.select();
+    if (e.defaultPrevented || e.isComposing || $("dialog[open]")) return;
+    if (e.ctrlKey && !e.altKey && !e.metaKey && !e.repeat && !app.inert && !exporting && !$(".pop, #choices:not([hidden])")) {
+      // Physical keys keep the printed bindings stable in RU and EN layouts.
+      const chord = (e.shiftKey ? "Shift+" : "") + e.code.replace(/^Key(?=[A-Z]$)/, "");
+      const action = Object.keys(shortcuts).find((key) => shortcuts[key] === chord);
+      const editable = e.target.isContentEditable || e.target.closest("input, textarea, select");
+      if (action === "search" && book) {
+        e.preventDefault();
+        $("#query").focus();
+        $("#query").select();
+        return;
+      }
+      if (action && action !== "search" && !editable && (book || action === "new" || action === "import")) {
+        e.preventDefault();
+        act(action);
+        if (action === "new") modal.querySelector('[name="name"]').focus();
+        return;
+      }
     }
     if (e.key === "Escape") {
       leaveDraft();

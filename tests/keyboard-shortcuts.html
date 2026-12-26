@@ -1,0 +1,81 @@
+<!doctype html>
+<meta charset="utf-8">
+<div id="app"></div>
+<dialog id="modal" aria-labelledby="title"></dialog>
+<output id="toast"></output>
+<pre id="result">PENDING</pre>
+<script type="module">
+  import { start } from '../src/editor.js';
+  import '../src/style.css';
+
+  const $ = (s) => document.querySelector(s);
+  const command = (name) => $(`[data-act="${name}"]`);
+  const check = (condition, message) => { if (!condition) throw Error(message); };
+  const press = (code, key, mods = {}, target = document.activeElement) => {
+    const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, code, key, ...mods });
+    target.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  const ctrl = (code, key, mods, target) => press(code, key, { ctrlKey: true, ...mods }, target);
+  const result = $('#result');
+  let imports = 0;
+  let finishImport;
+  window.__TAURI_INTERNALS__ = {
+    invoke(name) {
+      check(name === 'import_book', `unexpected IPC: ${name}`);
+      imports++;
+      return new Promise(resolve => { finishImport = resolve; });
+    },
+  };
+  const fixture = {
+    library: { revision: 1, lang: 'en', theme: 1, id: 0, books: [
+      { name: 'QA glossary', from: 'EN', to: 'RU', topic: '', rows: [['Source', 'Translation', 'Note', 1]] },
+    ] }, keys: ['0'.repeat(32)], undo: { state: 'none' },
+  };
+  const editor = start(structuredClone(fixture), () => {}, () => {}, () => {}, () => {});
+
+  try {
+    command('export').focus();
+    check(ctrl('KeyN', 'N', { shiftKey: true }), 'Ctrl+Shift+N was not handled');
+    check($('#modal[open] h2')?.textContent === 'New glossary', 'New glossary dialog not opened');
+    const name = $('#modal input[name="name"]');
+    check(document.activeElement === name, 'Name field was not focused');
+    check(!ctrl('KeyI', 'i') && imports === 0, 'Import shortcut escaped a modal');
+    $('#modal').close();
+
+    command('export').focus();
+    check(!ctrl('KeyN', 'n', { repeat: true }), 'Repeated key was handled');
+    check(!ctrl('KeyN', 'n', { isComposing: true }), 'Composing key was handled');
+    check(!ctrl('KeyN', 'n', { altKey: true }), 'Ctrl+Alt chord was handled');
+    check(!ctrl('KeyE', 'e', { shiftKey: true }), 'Different export chord was handled');
+    check(ctrl('KeyN', 'т'), 'Ctrl+N was not layout independent');
+    check(document.activeElement.matches('tbody tr:last-child input[data-j="0"]') && !document.activeElement.value, 'New term not focused');
+    check(!ctrl('KeyI', 'ш') && imports === 0, 'Import intercepted text input');
+    check(!ctrl('KeyZ', 'я'), 'Text undo was intercepted');
+    check(!$('.pop'), 'Unexpected popup');
+    check(ctrl('KeyF', 'а') && document.activeElement === $('#query'), 'Ctrl+F did not focus local search');
+    check($('#query').getAttribute('aria-keyshortcuts') === 'Control+F', 'Search shortcut not exposed');
+    check(command('new').title.includes('Ctrl+Shift+N') && command('import').title.includes('Ctrl+I'), 'Command hints missing');
+
+    command('export').focus();
+    check(ctrl('KeyE', 'у') && $('.pop [role="menuitem"]') === document.activeElement, 'Export menu did not open or focus');
+    check(!ctrl('KeyI', 'i') && imports === 0, 'Shortcut escaped a popup');
+    press('Escape', 'Escape');
+    check(document.activeElement === command('export'), 'Export menu did not restore focus');
+    check(ctrl('KeyI', 'ш') && imports === 1, 'Import did not enter the normal chooser path');
+    check(!ctrl('KeyI', 'i') && imports === 1, 'A second chooser opened before the first finished');
+    finishImport(null);
+    await new Promise(resolve => setTimeout(resolve, 0));
+
+    editor.replaceLibrary({ ...fixture, keys: [], library: { ...fixture.library, books: [] } });
+    $('.empty-library button').focus();
+    check(!ctrl('KeyN', 'n') && !ctrl('KeyE', 'e') && !ctrl('KeyF', 'f'), 'Book-only command fired in an empty library');
+    check(ctrl('KeyI', 'i') && imports === 2, 'Import not available in an empty library');
+    finishImport(null);
+    await new Promise(resolve => setTimeout(resolve, 0));
+    check(ctrl('KeyN', 'N', { shiftKey: true }) && $('#modal[open]'), 'Creation not available in an empty library');
+    result.textContent = 'PASS: app shortcuts, layout, guards, hints and focus';
+  } catch (error) {
+    result.textContent = `FAIL: ${error.message}`;
+  }
+</script>
