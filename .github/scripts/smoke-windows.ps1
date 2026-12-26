@@ -54,5 +54,8 @@ Write-Host 'PASS: native Windows portable launch, WebView2, relocation, unchange
 
 $installer = Start-Process -FilePath $setup -ArgumentList '/S' -Wait -PassThru
 if ($installer.ExitCode -ne 0 -or !(Test-Path $installed)) { throw "NSIS installation failed: $($installer.ExitCode)" }
+# GitHub runners already have Visual C++ runtimes; startup alone misses this regression.
+python (Join-Path $PSScriptRoot 'check-windows-crt.py') $installed
+if ($LASTEXITCODE -ne 0) { throw 'Installed executable must not require a separate Visual C++ runtime.' }
 Test-Launch $installed $profileDb ''
 Write-Host 'PASS: native Windows silent installation, WebView2 and SQLite'

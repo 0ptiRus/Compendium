@@ -55,6 +55,8 @@ jobs:
           bash .github/scripts/build-appimage.sh "${package[0]}" "src-tauri/target/release/bundle/$(basename "${package[0]}" .deb).AppImage"
       - name: Bundle Windows installer
         if: runner.os == 'Windows'
+        env:
+          CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: '-C target-feature=+crt-static'
         run: npm run tauri build -- --bundles nsis --target x86_64-pc-windows-msvc -- --locked
       - name: Build Windows Portable
         if: runner.os == 'Windows'
