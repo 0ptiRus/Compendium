@@ -67,6 +67,27 @@
     finishImport(null);
     await new Promise(resolve => setTimeout(resolve, 0));
 
+    const cell = $('tbody input[data-j="0"]');
+    const rowAction = command('more0');
+    cell.focus();
+    cell.setSelectionRange(0, 0);
+    check(!press('F10', 'F10'), 'Unmodified F10 was intercepted');
+    check(press('F10', 'F10', { shiftKey: true }), 'Shift+F10 did not open row actions');
+    check(document.activeElement === $('.pop [role="menuitem"]'), 'Row menu not focused');
+    press('Escape', 'Escape');
+    check(!$('.pop') && document.activeElement === cell, 'Row menu did not return focus to original cell');
+    cell.select();
+    check(!press('F10', 'F10', { shiftKey: true }) && !$('.pop'), 'Row menu intercepted a text selection');
+    rowAction.focus();
+    check(rowAction.title.includes('Shift+F10') && rowAction.getAttribute('aria-keyshortcuts') === 'Shift+F10', 'Row menu hint missing');
+    check(press('F10', 'F10', { shiftKey: true }) && $('.pop'), 'Row action button shortcut did not open menu');
+    press('Enter', 'Enter');
+    document.activeElement.click(); // Synthetic key events do not activate buttons by default.
+    check(!$('.pop') && document.activeElement === $('tbody input[data-j="1"]'), 'Keyboard menu did not reach existing edit action');
+    command('add').focus();
+    check(ctrl('KeyN', 'n'), 'Could not open a new row');
+    check(!press('F10', 'F10', { shiftKey: true }) && document.activeElement.matches('tbody tr:last-child input[data-j="0"]'), 'Row menu removed a blank draft');
+
     editor.replaceLibrary({ ...fixture, keys: [], library: { ...fixture.library, books: [] } });
     $('.empty-library button').focus();
     check(!ctrl('KeyN', 'n') && !ctrl('KeyE', 'e') && !ctrl('KeyF', 'f'), 'Book-only command fired in an empty library');

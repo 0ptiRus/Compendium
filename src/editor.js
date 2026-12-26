@@ -125,8 +125,8 @@ export function start(initial, changed, onStats, importOperation, showBackup) {
     }
   }
   function btn(action, k, label, cls = "icon", show = false) {
-    const shortcut = shortcuts[action];
-    return `<button type="button" class="${cls}" data-act="${action}" title="${esc(label)}${shortcut ? ` (Ctrl+${shortcut})` : ""}" aria-label="${esc(label)}"${shortcut ? ` aria-keyshortcuts="Control+${shortcut}"` : ""}>${icon(k)}${show ? esc(label) : ""}</button>`;
+    const shortcut = shortcuts[action] ? `Control+${shortcuts[action]}` : k === "more" ? "Shift+F10" : "";
+    return `<button type="button" class="${cls}" data-act="${action}" title="${esc(label)}${shortcut ? ` (${shortcut.replace("Control", "Ctrl")})` : ""}" aria-label="${esc(label)}"${shortcut ? ` aria-keyshortcuts="${shortcut}"` : ""}${k === "more" ? ' aria-haspopup="menu"' : ""}>${icon(k)}${show ? esc(label) : ""}</button>`;
   }
   const undoTitle = () => t("Отменить последний импорт", "Undo last import");
   const canUndo = () => undo.state === "available" && !savePending;
@@ -425,11 +425,22 @@ export function start(initial, changed, onStats, importOperation, showBackup) {
   };
   document.onkeydown = (e) => {
     if (e.defaultPrevented || e.isComposing || $("dialog[open]")) return;
-    if (e.ctrlKey && !e.altKey && !e.metaKey && !e.repeat && !app.inert && !exporting && !$(".pop, #choices:not([hidden])")) {
+    const shortcutsReady = !e.altKey && !e.metaKey && !e.repeat && !app.inert && !exporting && !$(".pop, #choices:not([hidden])");
+    if (shortcutsReady && !e.ctrlKey && e.shiftKey && e.key === "F10") {
+      const tr = e.target.closest?.("tbody tr[data-i]");
+      const i = Number(tr?.dataset.i);
+      const row = book?.rows[i];
+      if (row && !(row === draft && blank(row)) && e.target.selectionStart === e.target.selectionEnd) {
+        e.preventDefault();
+        rowMenu(i, undefined, e.target);
+        return;
+      }
+    }
+    if (shortcutsReady && e.ctrlKey) {
       // Physical keys keep the printed bindings stable in RU and EN layouts.
       const chord = (e.shiftKey ? "Shift+" : "") + e.code.replace(/^Key(?=[A-Z]$)/, "");
       const action = Object.keys(shortcuts).find((key) => shortcuts[key] === chord);
-      const editable = e.target.isContentEditable || e.target.closest("input, textarea, select");
+      const editable = e.target.isContentEditable || e.target.closest?.("input, textarea, select");
       if (action === "search" && book) {
         e.preventDefault();
         $("#query").focus();
@@ -457,7 +468,7 @@ export function start(initial, changed, onStats, importOperation, showBackup) {
       else act("add");
     }
   };
-  function popup(anchor, options, current, choose, point) {
+  function popup(anchor, options, current, choose, point, returnFocus = anchor) {
     const menu = document.createElement("div");
     menu.className = "pop";
     menu.role = "menu";
@@ -466,7 +477,7 @@ export function start(initial, changed, onStats, importOperation, showBackup) {
     parent.append(menu);
     const close = (restore = true) => {
       menu.remove();
-      if (restore) anchor.focus();
+      if (restore) (returnFocus.isConnected ? returnFocus : anchor).focus();
       document.removeEventListener("pointerdown", outside, true);
       window.removeEventListener("resize", hide);
       document.removeEventListener("scroll", scrolled, true);
@@ -530,12 +541,9 @@ export function start(initial, changed, onStats, importOperation, showBackup) {
     window.addEventListener("resize", hide);
     document.addEventListener("scroll", scrolled, true);
   }
-  function rowMenu(i, point) {
+  function rowMenu(i, point, returnFocus) {
     let row = book.rows[i];
-    if (row === draft && blank(row)) {
-      leaveDraft();
-      return;
-    }
+    if (row === draft && blank(row)) return;
     popup(
       $(`[data-act=more${i}]`),
       [
@@ -554,6 +562,7 @@ export function start(initial, changed, onStats, importOperation, showBackup) {
         else act((k === 1 ? "state" : "del") + i);
       },
       point,
+      returnFocus,
     );
   }
   function confirmRemoval(target) {
