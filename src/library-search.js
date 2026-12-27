@@ -88,6 +88,8 @@ export function createLibrarySearch({ t, getBooks, fallbackFocus, activate }) {
     hits = [];
     select(-1);
     list.replaceChildren();
+    list.hidden = true;
+    field.setAttribute("aria-expanded", "false");
     return true;
   }
   function choose(index) {

@@ -37,7 +37,15 @@
     ] }, keys: ['0'.repeat(32), '1'.repeat(32)], undo: { state: 'none' },
   };
   const writes = [];
+  const mediaQuery = window.matchMedia.bind(window);
+  let narrow;
+  window.matchMedia = (query) => {
+    const match = mediaQuery(query);
+    if (query === '(max-width:900px)') narrow = match;
+    return match;
+  };
   const editor = start(structuredClone(fixture), value => writes.push(value), () => {}, () => {}, () => {});
+  window.matchMedia = mediaQuery;
 
   try {
     $('#query').focus();
@@ -88,6 +96,8 @@
     options()[1].click();
     check(focusedCell() === '60' && $('#query').value === '', 'Click did not reveal the selected row through the local filter');
     check(writes.length === 0, 'Click-only navigation called the save path');
+    narrow.dispatchEvent(new Event('change'));
+    check(writes.length === 0, 'Responsive redraw persisted a search-only navigation');
 
     opener().click();
     input('Пример');

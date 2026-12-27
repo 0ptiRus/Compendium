@@ -478,7 +478,7 @@ export function start(initial, changed, onStats, importOperation, showBackup) {
     if (e.key === "Escape") {
       leaveDraft();
       if (narrow.matches) collapsed = true;
-      reset();
+      reset(false);
     }
     if (e.key === "Enter" && e.target.dataset.j !== undefined) {
       let i = +e.target.closest("tr").dataset.i,
@@ -861,11 +861,11 @@ export function start(initial, changed, onStats, importOperation, showBackup) {
     if (el) act(el.dataset.act, el);
   };
   scheme.onchange = () => {
-    if (!db.theme) render();
+    if (!db.theme) render(false);
   };
   narrow.onchange = () => {
     collapsed = narrow.matches;
-    render();
+    render(false);
   };
   render();
   return { setUndo, setSavePending, replaceLibrary, enableBackup };
