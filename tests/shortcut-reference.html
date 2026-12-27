@@ -3,6 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Compendium shortcuts reference regression</title>
+<style>#result { display: none; }</style>
 <div id="root"></div>
 <pre id="result">PENDING</pre>
 <script type="module">
@@ -42,7 +43,10 @@ try {
   check(button()?.textContent.trim() === (ru ? 'Горячие клавиши' : 'Keyboard shortcuts'), 'Visible footer help button missing or wrong locale');
   const footer = button().getBoundingClientRect();
   check(footer.x >= 0 && footer.right <= innerWidth && footer.bottom <= innerHeight, 'Footer help is clipped');
+  check(document.documentElement.scrollWidth === innerWidth, 'App shell overflows horizontally');
   if (!empty) {
+    if (!$('#app').classList.contains('hidden')) $('#app button[data-act="panel"]').click();
+    check($('#app').classList.contains('hidden'), 'Could not collapse the sidebar');
     $('#query').value = 'source';
     $('#query').dispatchEvent(new Event('input'));
   }
@@ -72,6 +76,7 @@ try {
   await tick();
   check(!dialog() && document.activeElement === button(), 'Escape did not close and restore focus');
   check(empty || $('#query').value === 'source', 'Reference changed glossary search');
+  check(empty || $('#app').classList.contains('hidden'), 'Reference reopened the sidebar');
   button().click();
   $('#shortcuts-help-close').click();
   check(!dialog() && document.activeElement === button(), 'Close did not restore focus');

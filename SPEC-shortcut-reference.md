@@ -1,6 +1,6 @@
 # Spec Delta: In-app keyboard shortcuts — V1
 
-Status: approved in chat; development only.
+Status: implemented and verified locally; not published.
 
 ## Objective and acceptance
 
