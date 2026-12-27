@@ -1,7 +1,7 @@
 # Keyboard shortcuts / Горячие клавиши
 
-These shortcuts are available in the development build, not in the published 1.3.0 release.
-Список ниже относится к сборке в разработке, а не к опубликованной версии 1.3.0.
+Available in Compendium 1.4.0 and later.
+Доступно в Compendium 1.4.0 и новее.
 
 Open **Keyboard shortcuts** beside the save status for the complete in-app reference, including keys specific to the table and search dialog.
 
