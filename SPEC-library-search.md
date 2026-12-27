@@ -1,6 +1,6 @@
 # Spec Delta: Library-wide search — V1
 
-Status: approved — keep `Ctrl+K` unhandled whenever an editable field has focus.
+Status: implemented and verified in a local development branch, not published.
 
 ## Objective and baseline
 
@@ -31,4 +31,4 @@ Style: use explicit names for matching and selection; e.g., `const query = rawQu
 - `npm run build` and `cargo test --locked --manifest-path src-tauri/Cargo.toml` — existing desktop build and Rust regression suite.
 - Fedora WebKitGTK and Windows WebView2 with disposable SQLite: test real key and pointer navigation, EN/RU UI, available keyboard layouts, duplicate text in different glossaries, and compare the fixture's glossary and entry rows after search/cancel/jump. Note any unavailable exact keyboard layout rather than claiming it was tested.
 
-No open storage or architecture decisions. Review the proposed shortcut behavior and scope before implementation.
+Approved shortcut behavior: keep `Ctrl+K` unhandled whenever an editable field has focus.
