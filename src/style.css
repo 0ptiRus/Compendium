@@ -448,6 +448,9 @@ dialog:has(.importer) {
 #library-results small {
   color: var(--mute);
 }
+#library-results [aria-selected="true"] small {
+  color: var(--ink);
+}
 .importer .header-check {
   display: flex;
   align-items: center;
