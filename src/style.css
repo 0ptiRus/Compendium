@@ -406,6 +406,48 @@ dialog:has(.importer) {
   width: min(530px, 95vw);
   max-height: 94vh;
 }
+#library-search {
+  width: min(560px, calc(100vw - 24px));
+  max-height: calc(100vh - 24px);
+  padding: clamp(12px, 4vw, 24px);
+}
+#library-search h2 {
+  font-size: clamp(21px, 5vw, 27px);
+}
+#library-search label {
+  margin-bottom: 6px;
+}
+#library-search-status {
+  font-size: 13px;
+  margin: 8px 0;
+}
+#library-results {
+  max-height: min(43vh, 360px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+#library-results [role="option"] {
+  display: grid;
+  gap: 2px;
+  padding: 8px 12px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+#library-results [role="option"] + [role="option"] {
+  border-top: 1px solid var(--line);
+}
+#library-results [aria-selected="true"] {
+  background: var(--sel);
+  box-shadow: inset 3px 0 var(--sage);
+}
+#library-results [aria-selected="false"]:hover {
+  background: var(--panel);
+}
+#library-results small {
+  color: var(--mute);
+}
 .importer .header-check {
   display: flex;
   align-items: center;

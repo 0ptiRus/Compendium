@@ -9,7 +9,8 @@ scratch=$(mktemp -d "${TMPDIR:-/tmp}/compendium-keys.XXXXXX")
 server=$!
 cleanup() { kill "$server" 2>/dev/null || true; wait "$server" 2>/dev/null || true; rm -rf -- "$scratch"; }
 trap cleanup EXIT
-url="http://127.0.0.1:$port/tests/keyboard-shortcuts.html"
+fixture=${1:-keyboard-shortcuts.html}
+url="http://127.0.0.1:$port/tests/$fixture"
 for ((i=0;i<60;i++)); do
   kill -0 "$server" 2>/dev/null || { awk '{print}' "$scratch/vite.log"; exit 1; }
   if curl -q --fail --silent "$url" >/dev/null; then break; fi

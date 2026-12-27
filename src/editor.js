@@ -4,8 +4,9 @@ import { preview } from "./import.js";
 import { assistant } from "./ai.js";
 import { termKey } from "./extract.js";
 import { resizeColumns } from "./columns.js";
+import { createLibrarySearch } from "./library-search.js";
 
-const shortcuts = { new: "Shift+N", add: "N", import: "I", export: "E", search: "F" };
+const shortcuts = { new: "Shift+N", add: "N", import: "I", export: "E", search: "F", "library-search": "K" };
 
 export function start(initial, changed, onStats, importOperation, showBackup) {
   let exporting = false;
@@ -145,12 +146,14 @@ export function start(initial, changed, onStats, importOperation, showBackup) {
     trigger.hidden = trigger.disabled = !canUndo();
   }
   function replaceLibrary(state) {
+    const wasSearching = librarySearch.close(false);
     draft = null;
     db = state.library;
     rememberKeys(state);
     undo = state.undo;
     snapshot = serialize();
     reset();
+    if (wasSearching) librarySearchTrigger().focus();
   }
   function importError(error) {
     return {
@@ -255,7 +258,7 @@ export function start(initial, changed, onStats, importOperation, showBackup) {
       if (!e.target.closest(".picker")) toggle(false);
     };
   }
-  function render() {
+  function render(persist = true) {
     book = db.books[db.id];
     document.documentElement.lang = db.lang;
     document.body.classList.toggle(
@@ -282,10 +285,12 @@ export function start(initial, changed, onStats, importOperation, showBackup) {
     setUndo(undo);
     $('[data-act="lang"]').insertAdjacentHTML("afterend", btn("backups", "backup", t("Резервные копии", "Library backups"), "icon backup-trigger"));
     $('[data-act="backups"]').disabled = !backupReady;
+    $('[data-act="backups"]').insertAdjacentHTML("beforebegin", btn("library-search", "search", t("Поиск по библиотеке", "Search library")));
+    librarySearchTrigger().setAttribute("aria-haspopup", "dialog");
     if (!book) {
       document.onfocusin = null;
       onStats(db.lang, t("Глоссариев: 0", "Glossaries: 0"));
-      save();
+      if (persist) save();
       return;
     }
     const query = $("#query");
@@ -298,7 +303,7 @@ export function start(initial, changed, onStats, importOperation, showBackup) {
     resizeColumns($("table"), t);
     picker();
     rows();
-    save();
+    if (persist) save();
   }
   function status(r, i) {
     return btn(
@@ -375,11 +380,27 @@ export function start(initial, changed, onStats, importOperation, showBackup) {
   function focusCell(i, j = 0) {
     $(`tr[data-i="${i}"] input[data-j="${j}"]`)?.focus();
   }
-  function reset() {
+  function reset(persist = true) {
     q = "";
     filter = -1;
-    render();
+    render(persist);
   }
+  const librarySearchTrigger = () => $('[data-act="library-search"]');
+  const librarySearch = createLibrarySearch({
+    t, getBooks: () => db.books, fallbackFocus: librarySearchTrigger,
+    activate(bookIndex, rowIndex) {
+      const selector = `tbody tr[data-i="${rowIndex}"]`;
+      const hideSidebar = narrow.matches && !collapsed;
+      if (hideSidebar) collapsed = true;
+      if (db.id !== bookIndex || !$(selector)) {
+        db.id = bookIndex;
+        // Navigation is not an edit; avoid writing the library just to reveal a match.
+        reset(false);
+      } else if (hideSidebar) render(false);
+      $(selector)?.scrollIntoView({ block: "center", inline: "nearest" });
+      focusCell(rowIndex);
+    },
+  });
   function insert(text, start = -1) {
     if (start < 0) leaveDraft();
     let seen = new Set(book.rows.map((r) => r[0].trim().toLowerCase())),
@@ -447,7 +468,7 @@ export function start(initial, changed, onStats, importOperation, showBackup) {
         $("#query").select();
         return;
       }
-      if (action && action !== "search" && !editable && (book || action === "new" || action === "import")) {
+      if (action && action !== "search" && !editable && (book || action === "new" || action === "import" || action === "library-search")) {
         e.preventDefault();
         act(action);
         if (action === "new") modal.querySelector('[name="name"]').focus();
@@ -611,10 +632,14 @@ export function start(initial, changed, onStats, importOperation, showBackup) {
       ?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     rowMenu(+tr.dataset.i, { x: e.clientX, y: e.clientY });
   };
-  function act(a) {
+  function act(a, from = document.activeElement) {
     let i = +a.replace(/\D/g, ""),
       r = book?.rows[i];
     if (a === "cancel") return modal.close();
+    if (a === "library-search" && !app.inert && !exporting && !$("dialog[open]")) {
+      leaveDraft();
+      return librarySearch.open(from);
+    }
     if (a === "panel") {
       collapsed = !collapsed;
       app.classList.toggle("hidden", collapsed);
@@ -833,7 +858,7 @@ export function start(initial, changed, onStats, importOperation, showBackup) {
   }
   document.onclick = (e) => {
     let el = e.target.closest("[data-act]");
-    if (el) act(el.dataset.act);
+    if (el) act(el.dataset.act, el);
   };
   scheme.onchange = () => {
     if (!db.theme) render();

@@ -1,0 +1,105 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<div id="root">
+  <div id="app"></div>
+  <dialog id="modal" aria-labelledby="title"></dialog>
+  <output id="toast"></output>
+  <footer></footer>
+</div>
+<pre id="result">PENDING</pre>
+<script type="module">
+  import { start } from '../src/editor.js';
+  import '../src/style.css';
+
+  const $ = (s) => document.querySelector(s);
+  const check = (v, m) => { if (!v) throw Error(m); };
+  const press = (key, mods = {}, target = document.activeElement) => {
+    const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key, ...mods });
+    target.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  const chord = (key = 'л', target) => press(key, { code: 'KeyK', ctrlKey: true }, target);
+  const opener = () => $('[data-act="library-search"]');
+  const dialog = () => $('#library-search[open]');
+  const query = () => $('#library-query');
+  const options = () => [...document.querySelectorAll('#library-results [role="option"]')];
+  const input = (value) => { query().value = value; query().dispatchEvent(new Event('input', { bubbles: true })); };
+  const choose = (key, mods) => press(key, mods, query());
+  const focusedCell = () => document.activeElement?.closest?.('tbody tr')?.dataset.i;
+  const fixture = {
+    library: { revision: 1, lang: 'en', theme: 1, id: 0, books: [
+      { name: 'First glossary', from: 'EN', to: 'RU', topic: '', rows: [['Same', 'Пример', '', 1], ['Other', '', 'note only', 0]] },
+      { name: '<Second glossary>', from: 'RU', to: 'EN', topic: '', rows: [
+        ...Array.from({ length: 60 }, (_, i) => [`Entry ${i}`, '', '', 0]),
+        ['Same', '<Пример>', '', 0],
+      ] },
+    ] }, keys: ['0'.repeat(32), '1'.repeat(32)], undo: { state: 'none' },
+  };
+  const writes = [];
+  const editor = start(structuredClone(fixture), value => writes.push(value), () => {}, () => {}, () => {});
+
+  try {
+    $('#query').focus();
+    check(!chord() && !dialog(), 'Ctrl+K intercepted a local search field');
+    $('tbody input[data-j="0"]').focus();
+    check(!chord() && !dialog(), 'Ctrl+K intercepted a term input');
+    const editable = document.createElement('div');
+    editable.contentEditable = 'true';
+    document.body.append(editable);
+    editable.focus();
+    check(!chord() && !dialog(), 'Ctrl+K intercepted contenteditable');
+    editable.remove();
+    $('[data-act="new"]').click();
+    check(!chord() && !dialog(), 'Ctrl+K opened over a different dialog');
+    $('#modal').close();
+    $('[data-act="export"]').focus();
+    check(chord() && dialog() && document.activeElement === query(), 'Ctrl+K did not open and focus library search');
+    check(opener().getAttribute('aria-keyshortcuts') === 'Control+K', 'Search command has no shortcut hint');
+    check(dialog().getAttribute('aria-labelledby') && query().getAttribute('role') === 'combobox', 'Search is not labelled or keyboard accessible');
+    check(options().length === 0, 'Empty query showed results');
+    input(' note only ');
+    check(options().length === 0 && $('#library-search-status').textContent.includes('No matches'), 'Notes should not match');
+    input(' пРИМЕр ');
+    const hits = options();
+    check(hits.length === 2, 'Expected one result per matching glossary');
+    check(hits[0].textContent.includes('First glossary') && hits[1].textContent.includes('<Second glossary>'), 'Missing or unsafe glossary names');
+    check(!hits[1].querySelector('second'), 'User text was rendered as markup');
+    check(query().getAttribute('aria-activedescendant') === hits[0].id, 'Initial selection not announced');
+    check(choose('ArrowDown') && query().getAttribute('aria-activedescendant') === hits[1].id, 'ArrowDown did not select the second match');
+    check(!choose('Enter', { isComposing: true }) && dialog(), 'IME confirmation activated a hit');
+    check(choose('Enter') && !dialog(), 'Enter did not activate selected match');
+    check($('h1').textContent === '<Second glossary>' && focusedCell() === '60' && document.activeElement.value === 'Same', 'Did not jump to the exact off-screen row');
+    const area = $('.scroll'), cellBox = document.activeElement.getBoundingClientRect(), viewport = area.getBoundingClientRect();
+    check(area.scrollTop > 0 && cellBox.top >= viewport.top && cellBox.bottom <= viewport.bottom,
+      `Selected row was not scrolled into view: scroll ${area.scrollTop}/${area.scrollHeight}, row ${cellBox.top}–${cellBox.bottom}, viewport ${viewport.top}–${viewport.bottom}`);
+    check(writes.length === 0, 'Search or navigation called the library save path');
+
+    $('#query').value = 'No visible rows';
+    $('#query').dispatchEvent(new Event('input', { bubbles: true }));
+    opener().focus();
+    opener().click();
+    input('entry');
+    check(options().length === 50 && $('#library-search-status').textContent.includes('50'), 'Result list not bounded');
+    check(choose('Escape') && !dialog() && document.activeElement === opener(), 'Escape did not restore opener focus');
+    check($('#query').value === 'No visible rows' && !$('tbody tr'), 'Escape changed the local filter');
+    opener().click();
+    input('Пример');
+    options()[1].click();
+    check(focusedCell() === '60' && $('#query').value === '', 'Click did not reveal the selected row through the local filter');
+    check(writes.length === 0, 'Click-only navigation called the save path');
+
+    opener().click();
+    input('Пример');
+    const stale = options()[1];
+    editor.replaceLibrary({ ...fixture, keys: [], library: { ...fixture.library, books: [] } });
+    stale.click();
+    check(!dialog() && $('.empty-library') && document.activeElement === opener(), 'A stale selection survived library replacement');
+    check(chord('k') && dialog() && $('#library-search-status').textContent.includes('empty'), 'Empty library did not show an explanatory message');
+    choose('Escape');
+    check(writes.length === 0, 'Library search produced a write');
+    $('#result').textContent = 'PASS: library search, exact jump, input guards, cancel and read-only state';
+  } catch (error) {
+    $('#result').textContent = `FAIL: ${error.message}`;
+  }
+</script>
