@@ -3,6 +3,10 @@
 These shortcuts are available in the development build, not in the published 1.3.0 release.
 Список ниже относится к сборке в разработке, а не к опубликованной версии 1.3.0.
 
+Open **Keyboard shortcuts** beside the save status for the complete in-app reference, including keys specific to the table and search dialog.
+
+Нажмите **«Горячие клавиши»** рядом со статусом сохранения: в справке есть полный список, включая клавиши таблицы и окна поиска.
+
 | Shortcut | Action | Действие |
 | --- | --- | --- |
 | `Ctrl+Shift+N` | Open the new glossary form | Открыть форму нового глоссария |

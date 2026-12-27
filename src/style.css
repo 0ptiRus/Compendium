@@ -968,6 +968,7 @@ aside {
 }
 footer {
   min-height: 42px;
+  flex-wrap: wrap;
 }
 .error {
   padding: 10px;

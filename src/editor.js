@@ -5,8 +5,7 @@ import { assistant } from "./ai.js";
 import { termKey } from "./extract.js";
 import { resizeColumns } from "./columns.js";
 import { createLibrarySearch } from "./library-search.js";
-
-const shortcuts = { new: "Shift+N", add: "N", import: "I", export: "E", search: "F", "library-search": "K" };
+import { shortcutAction, shortcutAria, shortcutFor } from "./shortcuts.js";
 
 export function start(initial, changed, onStats, importOperation, showBackup) {
   let exporting = false;
@@ -126,8 +125,9 @@ export function start(initial, changed, onStats, importOperation, showBackup) {
     }
   }
   function btn(action, k, label, cls = "icon", show = false) {
-    const shortcut = shortcuts[action] ? `Control+${shortcuts[action]}` : k === "more" ? "Shift+F10" : "";
-    return `<button type="button" class="${cls}" data-act="${action}" title="${esc(label)}${shortcut ? ` (${shortcut.replace("Control", "Ctrl")})` : ""}" aria-label="${esc(label)}"${shortcut ? ` aria-keyshortcuts="${shortcut}"` : ""}${k === "more" ? ' aria-haspopup="menu"' : ""}>${icon(k)}${show ? esc(label) : ""}</button>`;
+    const id = k === "more" ? "row-menu" : action;
+    const shortcut = shortcutFor(id);
+    return `<button type="button" class="${cls}" data-act="${action}" title="${esc(label)}${shortcut ? ` (${shortcut})` : ""}" aria-label="${esc(label)}"${shortcut ? ` aria-keyshortcuts="${shortcutAria(id)}"` : ""}${k === "more" ? ' aria-haspopup="menu"' : ""}>${icon(k)}${show ? esc(label) : ""}</button>`;
   }
   const undoTitle = () => t("Отменить последний импорт", "Undo last import");
   const canUndo = () => undo.state === "available" && !savePending;
@@ -294,8 +294,8 @@ export function start(initial, changed, onStats, importOperation, showBackup) {
       return;
     }
     const query = $("#query");
-    query.title = `${search} (Ctrl+${shortcuts.search})`;
-    query.setAttribute("aria-keyshortcuts", `Control+${shortcuts.search}`);
+    query.title = `${search} (${shortcutFor("search")})`;
+    query.setAttribute("aria-keyshortcuts", shortcutAria("search"));
     query.oninput = (e) => {
       q = e.target.value;
       rows();
@@ -447,7 +447,8 @@ export function start(initial, changed, onStats, importOperation, showBackup) {
   document.onkeydown = (e) => {
     if (e.defaultPrevented || e.isComposing || $("dialog[open]")) return;
     const shortcutsReady = !e.altKey && !e.metaKey && !e.repeat && !app.inert && !exporting && !$(".pop, #choices:not([hidden])");
-    if (shortcutsReady && !e.ctrlKey && e.shiftKey && e.key === "F10") {
+    const action = shortcutsReady ? shortcutAction(e) : undefined;
+    if (action === "row-menu") {
       const tr = e.target.closest?.("tbody tr[data-i]");
       const i = Number(tr?.dataset.i);
       const row = book?.rows[i];
@@ -456,11 +457,7 @@ export function start(initial, changed, onStats, importOperation, showBackup) {
         rowMenu(i, undefined, e.target);
         return;
       }
-    }
-    if (shortcutsReady && e.ctrlKey) {
-      // Physical keys keep the printed bindings stable in RU and EN layouts.
-      const chord = (e.shiftKey ? "Shift+" : "") + e.code.replace(/^Key(?=[A-Z]$)/, "");
-      const action = Object.keys(shortcuts).find((key) => shortcuts[key] === chord);
+    } else if (action) {
       const editable = e.target.isContentEditable || e.target.closest?.("input, textarea, select");
       if (action === "search" && book) {
         e.preventDefault();
@@ -468,7 +465,7 @@ export function start(initial, changed, onStats, importOperation, showBackup) {
         $("#query").select();
         return;
       }
-      if (action && action !== "search" && !editable && (book || action === "new" || action === "import" || action === "library-search")) {
+      if (action !== "search" && !editable && (book || action === "new" || action === "import" || action === "library-search")) {
         e.preventDefault();
         act(action);
         if (action === "new") modal.querySelector('[name="name"]').focus();

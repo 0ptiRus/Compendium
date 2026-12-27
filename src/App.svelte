@@ -3,6 +3,7 @@
   import { invoke } from "@tauri-apps/api/core";
   import { start } from "./editor.js";
   import BackupDialog from "./BackupDialog.svelte";
+  import ShortcutHelp from "./ShortcutHelp.svelte";
   type UndoStatus = { state: "none" | "blocked" } | { state: "available"; operation: number; revision: number; name: string; created: boolean; added: number; replaced: number };
   type EditorState = { library: { revision: number }; keys: string[]; undo: UndoStatus };
   let ru = $state(true),
@@ -158,4 +159,5 @@
           ? "Сохранение…"
           : "Saving…"}
   </span>
+  <ShortcutHelp {ru} disabled={importBusy} />
 </footer>

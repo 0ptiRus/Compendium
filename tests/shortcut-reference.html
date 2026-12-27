@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compendium shortcuts reference regression</title>
+<div id="root"></div>
+<pre id="result">PENDING</pre>
+<script type="module">
+import { mount, tick } from 'svelte';
+import App from '../src/App.svelte';
+import '../src/style.css';
+
+const $ = (s) => document.querySelector(s);
+const check = (v, m) => { if (!v) throw Error(m); };
+const ru = new URLSearchParams(location.search).has('ru');
+const empty = new URLSearchParams(location.search).has('empty');
+const books = empty ? [] : [{ name: 'QA glossary', from: 'EN', to: 'RU', topic: '', rows: [['Source', 'Translation', 'Note', 1]] }];
+const calls = [];
+window.__TAURI_INTERNALS__ = { async invoke(name) {
+  calls.push(name);
+  if (name === 'load_editor') return { library: { revision: 1, lang: ru ? 'ru' : 'en', theme: ru ? 2 : 1, id: 0, books }, keys: books.map(() => '0'.repeat(32)), undo: { state: 'none' } };
+  if (name === 'ready') return;
+  throw Error(`Unexpected IPC: ${name}`);
+} };
+const button = () => $('footer [aria-controls="shortcuts-help"]');
+const dialog = () => $('#shortcuts-help[open]');
+const labels = ru
+  ? ['Поиск', 'Создание и файлы', 'Таблица', 'В окне поиска']
+  : ['Search', 'Creation and files', 'Table', 'In library search'];
+const chords = {
+  'library-search': 'Ctrl+K', search: 'Ctrl+F', new: 'Ctrl+Shift+N', add: 'Ctrl+N',
+  import: 'Ctrl+I', export: 'Ctrl+E', 'row-menu': 'Shift+F10',
+};
+
+try {
+  mount(App, { target: $('#root') });
+  for (let count = 0; count < 30 && !calls.includes('ready'); count++) {
+    await new Promise(resolve => setTimeout(resolve, 10));
+  }
+  await tick();
+  check(calls.includes('ready'), 'Real app shell did not initialize');
+  check(button()?.textContent.trim() === (ru ? 'Горячие клавиши' : 'Keyboard shortcuts'), 'Visible footer help button missing or wrong locale');
+  const footer = button().getBoundingClientRect();
+  check(footer.x >= 0 && footer.right <= innerWidth && footer.bottom <= innerHeight, 'Footer help is clipped');
+  if (!empty) {
+    $('#query').value = 'source';
+    $('#query').dispatchEvent(new Event('input'));
+  }
+  button().focus();
+  button().click();
+  check(dialog()?.getAttribute('aria-labelledby') === 'shortcuts-help-title', 'No accessible dialog');
+  check(document.activeElement === $('#shortcuts-help-close'), 'Close button is not initially focused');
+  const box = dialog().getBoundingClientRect();
+  check(box.x >= 0 && box.right <= innerWidth && box.y >= 0 && box.bottom <= innerHeight, 'Dialog overflows the window');
+  check([...dialog().querySelectorAll('h3')].map(e => e.textContent.trim()).join('|') === labels.join('|'), 'Missing or incorrect groups');
+  const body = $('.shortcuts-help-body');
+  check(body.tabIndex === 0 && body.scrollWidth === body.clientWidth, 'Reference is not keyboard-scrollable or overflows horizontally');
+  for (const [action, chord] of Object.entries(chords)) {
+    const row = $(`[data-shortcut-id="${action}"]`);
+    check(row?.querySelector('kbd').textContent === chord, `Missing binding ${chord}`);
+    const trigger = action === 'search' ? $('#query') : action === 'row-menu' ? $('[data-act="more0"]') : $(`[data-act="${action}"]`);
+    if (trigger) check(trigger.title.includes(chord) && trigger.getAttribute('aria-keyshortcuts') === chord.replace('Ctrl', 'Control'), `Reference disagrees with ${action} hint`);
+  }
+  check($('[data-shortcut-id="library-search"]').textContent.includes(ru ? 'лупу' : 'magnifying glass'), 'Missing input-focus exception');
+  for (const key of ['Ctrl+V','Ctrl+Z','Home','Esc','Enter','↑','↓']) {
+    check([...dialog().querySelectorAll('kbd')].some(e => e.textContent === key), `Missing contextual key ${key}`);
+  }
+  const blocked = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ctrlKey: true, code: 'KeyK', key: 'k' });
+  document.activeElement.dispatchEvent(blocked);
+  check(!blocked.defaultPrevented && !$('#library-search[open]'), 'Another shortcut opened a dialog over help');
+  dialog().dispatchEvent(new Event('cancel', { cancelable: true }));
+  await tick();
+  check(!dialog() && document.activeElement === button(), 'Escape did not close and restore focus');
+  check(empty || $('#query').value === 'source', 'Reference changed glossary search');
+  button().click();
+  $('#shortcuts-help-close').click();
+  check(!dialog() && document.activeElement === button(), 'Close did not restore focus');
+  $('#modal').showModal();
+  button().click();
+  check(!dialog(), 'Help opened over another modal');
+  $('#modal').close();
+  check(calls.join(',') === 'load_editor,ready', `Read-only help triggered backend calls: ${calls}`);
+  $('#result').textContent = `PASS: ${ru ? 'RU' : 'EN'}, ${empty ? 'empty' : 'populated'}, ${innerWidth}px, catalog and toolbar agree, focus restored, no writes`;
+  if (new URLSearchParams(location.search).has('show')) button().click();
+} catch (error) {
+  $('#result').textContent = `FAIL: ${error.message}`;
+}
+</script>
+</html>

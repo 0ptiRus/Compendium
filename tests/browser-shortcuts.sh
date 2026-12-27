@@ -17,6 +17,6 @@ for ((i=0;i<60;i++)); do
   sleep .2
 done
 "$chrome" --headless --disable-gpu --disable-background-networking --no-first-run \
-  --user-data-dir="$scratch/chrome" --window-size=1280,920 --virtual-time-budget=7000 \
+  --user-data-dir="$scratch/chrome" --window-size="${COMPENDIUM_TEST_WINDOW:-1280,920}" --virtual-time-budget=7000 \
   --dump-dom "$url" > "$scratch/dom.html" 2> "$scratch/chrome.log" || { awk '{print}' "$scratch/chrome.log"; exit 1; }
 awk '/^<pre id="result">/{print; if(/>PASS:/) ok=1} END{exit !ok}' "$scratch/dom.html"
